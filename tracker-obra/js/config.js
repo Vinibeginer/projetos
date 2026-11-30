@@ -1,5 +1,5 @@
 /* ══ VERSÃO ════════════════════════════════════════════════════ */
-const APP_VERSION = '2.14';
+const APP_VERSION = '2.15';
 const VERSOES = [
   { v:'1.0',  data:'19/06/2026', autor:'Claude', desc:'Criação do tracker — PCI, cronograma e histórico base' },
   { v:'1.1',  data:'19/06/2026', autor:'Claude', desc:'Adição do sistema de login (admin/visitante) com senha hash SHA-256' },
@@ -68,6 +68,7 @@ const VERSOES = [
   { v:'2.12', data:'13/11/2026', autor:'Claude', desc:'Nova aba Projeção de custos: etapas futuras com material, mão de obra e outros por mês · liberação da CAIXA calculada pelo avanço de cada etapa · aportes de recursos próprios · fluxo de caixa mensal a partir do caixa de hoje com a necessidade de recurso próprio · mão de obra prevista × teto de cada frente' },
   { v:'2.13', data:'30/11/2026', autor:'Claude', desc:'Coerência de valores: teto da operação R$ 495.000 = terreno R$ 81.600 + construção R$ 413.400; CAIXA libera R$ 372.088 da construção pelas medições e R$ 41.312 são recurso próprio · desembolso e desvio calculados sobre a construção, com recurso próprio aplicado × previsto e custo final no ritmo atual · quadro Recursos da operação substitui a estratégia antiga · textos de Recursos, Contrato e Cronograma corrigidos' },
   { v:'2.14', data:'30/11/2026', autor:'Claude', desc:'Base de todos os cálculos volta a ser R$ 372.088 (liberação da CAIXA): avanço, desvio, percentuais e valores dos itens · teto R$ 495.000, terreno R$ 81.600 e contrapartida própria R$ 41.312 ficam só como informação, fora da base · mantidos recurso próprio aplicado, custo no ritmo atual e quadro Recursos da operação' },
+  { v:'2.15', data:'30/11/2026', autor:'Claude', desc:'Painel Gasto × medição: dentro do orçamento = valor exato medido e pago pela CAIXA (% da PLS × base); o restante do gasto é desvio, coberto com recurso próprio · sai o % do gasto sobre a base (45,8%) · barra e tabela mostram medido × desvio como partes do gasto' },
 ];
 
 /* ══ CONFIG ══════════════════════════════════════════════════ */

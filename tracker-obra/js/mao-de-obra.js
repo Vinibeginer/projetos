@@ -316,116 +316,80 @@ function buildMOSelectItens() {
 /* Base = saldo do financiamento destinado à obra (dinâmica) */
 
 function buildDesembolso() {
-  const mat   = totalMat() + totalMaterial();  // aba Materiais + eventuais lançamentos tipo 'material' na aba MO
+  const mat   = totalMat() + totalMaterial();  // aba Materiais + lançamentos tipo 'material' na aba MO
   const mo    = totalMOPago();
-  const total = mat + mo;
+  const gasto = mat + mo;
 
-  // base de todos os %: valor base da obra (o que a CAIXA libera pelas medições)
-  const VC       = valorConstrucao();
-  const pctMat   = mat   / VC * 100;
-  const pctMO    = mo    / VC * 100;
-  const pctTotal = total / VC * 100;
-  const relMat   = total > 0 ? mat / total * 100 : 0;
-  const relMO    = total > 0 ? mo  / total * 100 : 0;
+  // dentro do orçamento = valor exato medido e pago pela CAIXA; o restante do gasto é desvio (recurso próprio)
+  const medido   = medicoesConfirmadas.reduce((s, m) => s + (+m.valor || 0), 0);
+  const pctMed   = MED_PCT;                                  // % da PLS acumulada
+  const desvio   = gasto - medido;
+  const relMat   = gasto > 0 ? mat / gasto * 100 : 0;
+  const relMO    = gasto > 0 ? mo  / gasto * 100 : 0;
+  const relMed   = gasto > 0 ? Math.min(medido, gasto) / gasto * 100 : 0;
+  const relDesv  = gasto > 0 ? Math.max(0, desvio) / gasto * 100 : 0;
+  const projetado = pctMed > 0 ? gasto / (pctMed / 100) : 0;  // custo final se o gasto seguir nessa proporção
 
-  const liberado = MED_VAL;                       // acumulado pago pela CAIXA
-  const pctLib   = liberado / VC * 100;
-  const saldo    = liberado - total;               // dinheiro em caixa ainda não gasto
-  const pctSaldo = saldo / VC * 100;
-
-  const fisico   = MED_PCT;                        // % PLS acumulada (avanço físico)
-  const executado = fisico / 100 * VC;             // valor da obra já executado (= liberado pela CAIXA)
-  const desvio   = fisico - pctTotal;              // + = obra adiantada em relação ao gasto
-  const proprio  = total - liberado;               // recurso próprio já aplicado
-  const proprioPrev = fisico / 100 * Math.max(0, VC - BASE_OBRA);   // parte própria prevista do que já foi executado
-  const projetado = fisico > 0 ? total / (fisico / 100) : 0;        // custo final no ritmo atual
-
+  const fmtC = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const p1 = v => v.toFixed(1).replace('.', ',') + '%';
+  const p2 = v => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',') + '%';
   const set = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
 
-  // rótulos da base
   const nota = document.getElementById('ds-nota-base');
-  if (nota) nota.innerHTML = 'Percentuais calculados sobre o <strong>valor base da obra: ' + fmt(VC) + '</strong> — o que a CAIXA libera pelas medições (% da PLS × base).' +
-    (ORCAMENTO > VC ? ' Teto da operação ' + fmt(ORCAMENTO) + (TERRENO > 0 ? ' = terreno ' + fmt(TERRENO) + ' + base ' + fmt(VC) + ' + contrapartida própria ' + fmt(ORCAMENTO - TERRENO - VC) : '') + ' (fora da base).' : '');
-  set('ds-base-sub', 'de ' + fmt(VC) + ' (base da obra)');
-  set('ds-base-th',  '(' + fmt(VC) + ')');
+  if (nota) nota.innerHTML = '<strong>Dentro do orçamento</strong> = valor exato medido e pago pela CAIXA (% da PLS × base ' + fmtC(BASE_OBRA) + '). ' +
+    'O que foi gasto além disso é <strong>desvio</strong>, coberto com <strong>recurso próprio</strong>.';
 
   // cards
-  set('ds-mat',   fmt(mat));
-  set('ds-mat-pct-big', p1(pctMat));
+  set('ds-mat', fmt(mat));
   set('ds-mat-sub', materiais.length + ' compra(s) · ' + p1(relMat) + ' do gasto');
-  set('ds-mo',    fmt(mo));
-  set('ds-mo-pct-big', p1(pctMO));
-  set('ds-mo-sub', MO_TETO > 0 ? Math.round(pagoDa('geral') / MO_TETO * 100) + '% do teto dos andares' : '—');
-  set('ds-total', fmt(total));
-  set('ds-total-pct-big', p1(pctTotal));
-  set('ds-pct',    p1(pctTotal));
-  set('ds-fisico', p1(fisico));
-  set('ds-fisico-sub', '= ' + fmt(executado) + ' executado · CAIXA pagou ' + fmt(liberado));
-  set('ds-desvio', (desvio >= 0 ? '+' : '') + p1(desvio));
-  set('ds-desvio-sub', desvio >= 0
-      ? 'obra executada ' + fmt(executado - total) + ' acima do gasto'
-      : 'gasto ' + fmt(total - executado) + ' acima do executado');
-  set('ds-proprio', fmt(proprio));
-  set('ds-proprio-sub', proprioPrev > 1 ? 'previsto até aqui ' + fmt(proprioPrev) + (proprio - proprioPrev > 1 ? ' · ' + fmt(proprio - proprioPrev) + ' a mais' : '')
-      : (proprio > 0 ? 'gasto acima do liberado pela CAIXA' : 'liberado cobre o gasto'));
-  const cardPr = document.getElementById('ds-card-proprio');
-  if (cardPr) cardPr.className = 'card ' + (proprio > proprioPrev + 1 ? 'warn' : 'ok');
-  set('ds-projetado', projetado ? fmt(projetado) : '—');
-  set('ds-projetado-sub', projetado ? (projetado > VC ? fmt(projetado - VC) + ' acima' : fmt(VC - projetado) + ' abaixo') +
-      ' da base · compras antecipadas de material elevam esta projeção' : 'sem avanço medido');
-  const cardPj = document.getElementById('ds-card-projetado');
-  if (cardPj) cardPj.className = 'card ' + (projetado > VC ? 'warn' : 'ok');
-  set('ds-t-lib-orig', medicoesConfirmadas.length + ' medição(ões) confirmada(s)');
-  set('ds-t-mo-orig', MO_TETO > 0 ? 'teto dos andares ' + fmt(MO_TETO) : 'CAIXA + recurso próprio');
-  buildRecursosOperacao();
+  set('ds-mo', fmt(mo));
+  set('ds-mo-sub', (MO_TETO > 0 ? Math.round(pagoDa('geral') / MO_TETO * 100) + '% do teto dos andares · ' : '') + p1(relMO) + ' do gasto');
+  set('ds-total', fmt(gasto));
+  set('ds-medido', fmtC(medido));
+  set('ds-medido-pct', p2(pctMed));
+  set('ds-medido-sub', p2(pctMed) + ' da base · ' + medicoesConfirmadas.length + ' medição(ões) · ' + p1(relMed) + ' do gasto');
+  set('ds-desvio', fmtC(Math.max(0, desvio)));
+  set('ds-desvio-pct', p1(relDesv) + ' do gasto');
+  set('ds-desvio-sub', desvio > 0 ? 'gasto além do medido · saiu de recurso próprio' : 'medido cobre o gasto · sobra ' + fmt(-desvio));
   const cardDesvio = document.getElementById('ds-card-desvio');
-  if (cardDesvio) cardDesvio.className = 'card ' + (desvio >= 0 ? 'ok' : 'warn');
+  if (cardDesvio) cardDesvio.className = 'card ' + (desvio > 0 ? 'warn' : 'ok');
+  set('ds-projetado', projetado ? fmt(projetado) : '—');
+  set('ds-projetado-sub', projetado ? (projetado > BASE_OBRA ? fmt(projetado - BASE_OBRA) + ' acima' : fmt(BASE_OBRA - projetado) + ' abaixo') +
+      ' da base · compras antecipadas de material elevam esta projeção' : 'sem medição ainda');
+  const cardPj = document.getElementById('ds-card-projetado');
+  if (cardPj) cardPj.className = 'card ' + (projetado > BASE_OBRA ? 'warn' : 'ok');
 
-  // barra empilhada
-  const bMat = Math.min(pctMat, 100);
-  const bMO  = Math.min(pctMO, Math.max(0, 100 - bMat));
-  const barMat = document.getElementById('ds-bar-mat');
-  const barMO  = document.getElementById('ds-bar-mo');
-  if (barMat) { barMat.style.width = bMat + '%'; barMat.textContent = bMat > 7 ? 'Materiais ' + p1(pctMat) : ''; }
-  if (barMO)  { barMO.style.left = bMat + '%'; barMO.style.width = bMO + '%'; barMO.textContent = bMO > 5 ? 'MO ' + p1(pctMO) : ''; }
-  set('ds-leg-mat',   p1(pctMat));
-  set('ds-leg-mo',    p1(pctMO));
-  set('ds-leg-falta', p1(Math.max(0, 100 - pctTotal)));
+  // barra: composição do gasto
+  const barMed = document.getElementById('ds-bar-med'), barDesv = document.getElementById('ds-bar-desv');
+  if (barMed)  { barMed.style.width = relMed + '%'; barMed.textContent = relMed > 12 ? 'Medido ' + p1(relMed) : ''; }
+  if (barDesv) { barDesv.style.left = relMed + '%'; barDesv.style.width = relDesv + '%'; barDesv.textContent = relDesv > 10 ? 'Desvio ' + p1(relDesv) : ''; }
+  set('ds-leg-med',  p1(relMed));
+  set('ds-leg-desv', p1(relDesv));
 
   // tabela
-  set('ds-t-mat',       fmt(mat));
-  set('ds-t-mat-pci',   p1(pctMat));
-  set('ds-t-mat-rel',   p1(relMat));
-  set('ds-t-mo',        fmt(mo));
-  set('ds-t-mo-pci',    p1(pctMO));
-  set('ds-t-mo-rel',    p1(relMO));
-  set('ds-t-total',     fmt(total));
-  set('ds-t-total-pci', p1(pctTotal));
-  set('ds-t-lib',       fmt(liberado));
-  set('ds-t-lib-pci',   p1(pctLib));
-  set('ds-t-lib-rel',   liberado > 0 ? p1(total / liberado * 100) + ' já aplicado' : '—');
-  set('ds-t-saldo',     fmt(saldo));
-  set('ds-t-saldo-pci', p1(pctSaldo));
-  set('ds-t-saldo-obs', saldo >= 0
-      ? 'recurso CAIXA ainda disponível para as próximas compras e pagamentos'
-      : 'gasto acima do liberado — diferença coberta por recursos próprios');
+  set('ds-t-mat', fmt(mat));       set('ds-t-mat-rel', p1(relMat));
+  set('ds-t-mat-obs', materiais.length + ' compra(s)' + (totalMaterial() ? ' + ' + fmt(totalMaterial()) + ' lançados na aba Mão de obra' : ''));
+  set('ds-t-mo', fmt(mo));         set('ds-t-mo-rel', p1(relMO));
+  set('ds-t-mo-orig', MO_TETO > 0 ? 'teto dos andares ' + fmt(MO_TETO) : '—');
+  set('ds-t-total', fmt(gasto));
+  set('ds-t-lib', fmtC(medido));   set('ds-t-lib-rel', p1(relMed));
+  set('ds-t-lib-orig', p2(pctMed) + ' da base (PLS) · ' + medicoesConfirmadas.length + ' medição(ões) · a liberar ' + fmtC(BASE_OBRA - medido));
+  set('ds-t-desv', fmtC(Math.max(0, desvio))); set('ds-t-desv-rel', p1(relDesv));
+  set('ds-t-desv-obs', desvio > 0 ? 'gasto além do valor medido — coberto com recurso próprio' : 'sem desvio: medido cobre o gasto');
 
-  // alerta
+  // resumo
   const al = document.getElementById('ds-alerta');
   if (al) {
-    if (saldo >= 0) {
-      al.className = 'alert alert-ok';
-      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> da base da obra (materiais ' + p1(pctMat) +
-        ' + MO ' + p1(pctMO) + '). A CAIXA já liberou <strong>' + p1(pctLib) +
-        '</strong> — sobra <strong>' + p1(pctSaldo) + '</strong> em caixa' +
-        (isAdmin ? ' (' + fmt(saldo) + ').' : '.');
-    } else {
+    if (desvio > 0) {
       al.className = 'alert alert-warn';
-      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> da base da obra, acima dos <strong>' + p1(pctLib) +
-        '</strong> liberados pela CAIXA. A diferença saiu de recursos próprios.';
+      al.innerHTML = 'Gasto de <strong>' + fmt(gasto) + '</strong>: <strong>' + fmtC(medido) + '</strong> medidos pela CAIXA (' + p2(pctMed) +
+        ' da base) estão dentro do orçamento; <strong>' + fmtC(desvio) + '</strong> são desvio, cobertos com recurso próprio.';
+    } else {
+      al.className = 'alert alert-ok';
+      al.innerHTML = 'O valor medido pela CAIXA (' + fmtC(medido) + ') cobre todo o gasto (' + fmt(gasto) + ').';
     }
   }
+  buildRecursosOperacao();
 }
 
 /* quadro "Recursos da operação": teto = terreno + base da obra (CAIXA) + contrapartida própria */
@@ -445,7 +409,7 @@ function buildRecursosOperacao() {
   if (topo) topo.innerHTML =
     card('Base da obra (CAIXA)', fmt(base), 'base de todos os cálculos' + (obraOriginal ? ' · ≈ ' + fmt(base / 227) + '/m² (227 m²)' : ''), 'info') +
     card('Liberado pela CAIXA', fmt(liberado), p1(liberado / base * 100) + ' da base · a liberar ' + fmt(base - liberado), 'ok') +
-    card('Recurso próprio aplicado', fmt(Math.max(0, aplicado)), 'gasto ' + fmt(gasto) + ' − liberado', aplicado > 0 ? 'warn' : 'ok') +
+    card('Desvio · recurso próprio', fmt(Math.max(0, aplicado)), 'gasto ' + fmt(gasto) + ' − medido', aplicado > 0 ? 'warn' : 'ok') +
     (ORCAMENTO > 0 ? card('Teto da operação', fmt(teto), (TERRENO > 0 ? 'terreno + base + contrapartida' : 'informativo')) : '') +
     (TERRENO > 0 ? card('Terreno', fmt(TERRENO), 'quitado na aquisição', 'dash') : '');
 
