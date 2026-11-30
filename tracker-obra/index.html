@@ -9,7 +9,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Obra — Vinícius Ornellas</title>
-<link rel="stylesheet" href="css/app.css?v=2.14">
+<link rel="stylesheet" href="css/app.css?v=2.15">
 </head>
 <body>
 
@@ -456,111 +456,94 @@
       <div class="cards obra-original" id="rec-topo" style="margin-bottom:1.25rem;"></div>
 
       <!-- ══ DESEMBOLSO CONSOLIDADO: MATERIAL + MÃO DE OBRA ══ -->
-      <div class="sect-title">Desembolso realizado — material + mão de obra</div>
+      <div class="sect-title">Gasto × medição — dentro do orçamento e desvio</div>
       <div class="alert alert-info" id="ds-nota-base" style="margin-bottom:0.75rem;">—</div>
       <div class="cards" style="margin-bottom:1rem;">
         <div class="card info">
           <div class="card-label">Materiais comprados</div>
           <div class="card-value admin-only" id="ds-mat">—</div>
-          <div class="card-value" id="ds-mat-pct-big">—</div>
           <div class="card-sub" id="ds-mat-sub">—</div>
         </div>
-        <div class="card warn">
+        <div class="card info">
           <div class="card-label">Mão de obra paga</div>
           <div class="card-value admin-only" id="ds-mo">—</div>
-          <div class="card-value" id="ds-mo-pct-big">—</div>
           <div class="card-sub" id="ds-mo-sub">—</div>
         </div>
-        <div class="card ok">
-          <div class="card-label">Total desembolsado</div>
+        <div class="card">
+          <div class="card-label">Total gasto</div>
           <div class="card-value admin-only" id="ds-total">—</div>
-          <div class="card-value" id="ds-total-pct-big">—</div>
-          <div class="card-sub" id="ds-total-sub">material + MO</div>
+          <div class="card-sub" id="ds-total-sub">material + mão de obra</div>
         </div>
-        <div class="card">
-          <div class="card-label">Consumo da base da obra</div>
-          <div class="card-value" id="ds-pct">—</div>
-          <div class="card-sub" id="ds-base-sub">—</div>
-        </div>
-        <div class="card">
-          <div class="card-label">Avanço físico medido</div>
-          <div class="card-value" id="ds-fisico">—</div>
-          <div class="card-sub" id="ds-fisico-sub">PLS acumulada (CAIXA)</div>
+        <div class="card ok">
+          <div class="card-label">Medido pela CAIXA (dentro do orçamento)</div>
+          <div class="card-value admin-only" id="ds-medido">—</div>
+          <div class="card-value" id="ds-medido-pct">—</div>
+          <div class="card-sub" id="ds-medido-sub">—</div>
         </div>
         <div class="card" id="ds-card-desvio">
-          <div class="card-label">Desvio físico × financeiro</div>
-          <div class="card-value" id="ds-desvio">—</div>
+          <div class="card-label">Desvio · recurso próprio</div>
+          <div class="card-value admin-only" id="ds-desvio">—</div>
+          <div class="card-value" id="ds-desvio-pct">—</div>
           <div class="card-sub" id="ds-desvio-sub">—</div>
-        </div>
-        <div class="card" id="ds-card-proprio">
-          <div class="card-label">Recurso próprio aplicado</div>
-          <div class="card-value admin-only" id="ds-proprio">—</div>
-          <div class="card-sub" id="ds-proprio-sub">gasto − liberado pela CAIXA</div>
         </div>
         <div class="card" id="ds-card-projetado">
           <div class="card-label">Custo final no ritmo atual</div>
           <div class="card-value admin-only" id="ds-projetado">—</div>
-          <div class="card-sub" id="ds-projetado-sub">gasto ÷ avanço físico</div>
+          <div class="card-sub" id="ds-projetado-sub">gasto ÷ avanço medido</div>
         </div>
       </div>
 
       <div class="progress-wrap" style="height:32px;margin-bottom:0.4rem;">
-        <div class="progress-medido" id="ds-bar-mat" style="width:0%;font-size:11px;">Materiais</div>
-        <div class="progress-exec"   id="ds-bar-mo"  style="left:0%;width:0%;font-size:11px;">MO</div>
+        <div class="progress-medido" id="ds-bar-med" style="width:0%;font-size:11px;"></div>
+        <div class="progress-exec"   id="ds-bar-desv" style="left:0%;width:0%;font-size:11px;background:var(--amber-mid);"></div>
       </div>
       <div class="legend" style="margin-bottom:1rem;">
-        <span><div class="dot" style="background:var(--green-mid)"></div>Materiais — <b id="ds-leg-mat">0%</b> da base</span>
-        <span><div class="dot" style="background:var(--blue-mid)"></div>Mão de obra — <b id="ds-leg-mo">0%</b> da base</span>
-        <span><div class="dot" style="background:var(--surface2);border:1px solid var(--border2)"></div>A desembolsar — <b id="ds-leg-falta">100%</b></span>
+        <span><div class="dot" style="background:var(--green-mid)"></div>Dentro do orçamento (medido) — <b id="ds-leg-med">0%</b> do gasto</span>
+        <span><div class="dot" style="background:var(--amber-mid)"></div>Desvio (recurso próprio) — <b id="ds-leg-desv">0%</b> do gasto</span>
       </div>
 
       <div class="table-wrap" style="margin-bottom:1.5rem;">
         <table>
           <thead>
             <tr>
-              <th>Natureza do gasto</th>
+              <th>Natureza</th>
               <th class="right admin-only">Valor</th>
-              <th class="right">% da base da obra<br><span style="font-weight:400;font-size:10px" id="ds-base-th">—</span></th>
-              <th class="right">% do total gasto</th>
-              <th>Origem do recurso</th>
+              <th class="right">% do gasto</th>
+              <th>Situação</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td style="font-weight:500">Materiais</td>
               <td class="right admin-only" id="ds-t-mat">—</td>
-              <td class="right" id="ds-t-mat-pci">—</td>
               <td class="right" id="ds-t-mat-rel">—</td>
-              <td style="font-size:12px;color:var(--text2)">CAIXA + aportes próprios</td>
+              <td style="font-size:12px;color:var(--text2)" id="ds-t-mat-obs">—</td>
             </tr>
             <tr>
               <td style="font-weight:500">Mão de obra</td>
               <td class="right admin-only" id="ds-t-mo">—</td>
-              <td class="right" id="ds-t-mo-pci">—</td>
               <td class="right" id="ds-t-mo-rel">—</td>
-              <td style="font-size:12px;color:var(--text2)" id="ds-t-mo-orig">CAIXA + recurso próprio</td>
+              <td style="font-size:12px;color:var(--text2)" id="ds-t-mo-orig">—</td>
             </tr>
           </tbody>
           <tfoot>
             <tr>
-              <td style="font-weight:600">TOTAL DESEMBOLSADO</td>
+              <td style="font-weight:600">TOTAL GASTO</td>
               <td class="right admin-only" style="font-weight:600" id="ds-t-total">—</td>
-              <td class="right" style="font-weight:600" id="ds-t-total-pci">—</td>
               <td class="right" style="font-weight:600">100%</td>
               <td></td>
             </tr>
             <tr>
-              <td style="font-weight:600;color:var(--text2)">Liberado pela CAIXA até agora</td>
-              <td class="right admin-only" style="font-weight:600" id="ds-t-lib">—</td>
-              <td class="right" style="font-weight:600" id="ds-t-lib-pci">—</td>
-              <td class="right admin-only" style="font-size:12px;color:var(--text2)" id="ds-t-lib-rel">—</td>
+              <td style="font-weight:600;color:var(--green)">Medido pela CAIXA — dentro do orçamento</td>
+              <td class="right admin-only" style="font-weight:600;color:var(--green)" id="ds-t-lib">—</td>
+              <td class="right" style="font-weight:600;color:var(--green)" id="ds-t-lib-rel">—</td>
               <td style="font-size:12px;color:var(--text2)" id="ds-t-lib-orig">—</td>
             </tr>
             <tr>
-              <td style="font-weight:600;color:var(--amber)">Saldo em caixa (liberado − gasto)</td>
-              <td class="right admin-only" style="font-weight:600;color:var(--amber)" id="ds-t-saldo">—</td>
-              <td class="right" style="font-weight:600;color:var(--amber)" id="ds-t-saldo-pci">—</td>
-              <td colspan="2" style="font-size:12px;color:var(--text2)" id="ds-t-saldo-obs">—</td>
+              <td style="font-weight:600;color:var(--amber)">Desvio — recurso próprio</td>
+              <td class="right admin-only" style="font-weight:600;color:var(--amber)" id="ds-t-desv">—</td>
+              <td class="right" style="font-weight:600;color:var(--amber)" id="ds-t-desv-rel">—</td>
+              <td style="font-size:12px;color:var(--text2)" id="ds-t-desv-obs">—</td>
             </tr>
           </tfoot>
         </table>
@@ -1361,16 +1344,16 @@
   </div><!-- /container -->
 </div><!-- /app -->
 
-<script src="js/config.js?v=2.14"></script>
-<script src="js/nuvem.js?v=2.14"></script>
-<script src="js/app.js?v=2.14"></script>
-<script src="js/andares.js?v=2.14"></script>
-<script src="js/mao-de-obra.js?v=2.14"></script>
-<script src="js/materiais.js?v=2.14"></script>
-<script src="js/medicoes.js?v=2.14"></script>
-<script src="js/pls.js?v=2.14"></script>
-<script src="js/projecao.js?v=2.14"></script>
-<script src="js/init.js?v=2.14"></script>
+<script src="js/config.js?v=2.15"></script>
+<script src="js/nuvem.js?v=2.15"></script>
+<script src="js/app.js?v=2.15"></script>
+<script src="js/andares.js?v=2.15"></script>
+<script src="js/mao-de-obra.js?v=2.15"></script>
+<script src="js/materiais.js?v=2.15"></script>
+<script src="js/medicoes.js?v=2.15"></script>
+<script src="js/pls.js?v=2.15"></script>
+<script src="js/projecao.js?v=2.15"></script>
+<script src="js/init.js?v=2.15"></script>
 </body>
 </html>
 
