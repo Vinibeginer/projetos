@@ -9,7 +9,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Obra — Vinícius Ornellas</title>
-<link rel="stylesheet" href="css/app.css?v=2.12">
+<link rel="stylesheet" href="css/app.css?v=2.13">
 </head>
 <body>
 
@@ -133,7 +133,7 @@
       <div class="card admin-only">
         <div class="card-label">Total confirmado CAIXA</div>
         <div class="card-value" id="c-total-lib">—</div>
-        <div class="card-sub" id="c-total-lib-sub">de R$ 354.244 líquidos</div>
+        <div class="card-sub" id="c-total-lib-sub">—</div>
       </div>
     </div>
 
@@ -332,7 +332,7 @@
             <tr>
               <td colspan="5" style="font-weight:600">Total estimado CAIXA (7 medições) — R$ 94.325 já pagos</td>
               <td class="right" style="font-weight:600;color:var(--blue)">~R$ 359.539</td>
-              <td colspan="3" style="font-size:12px;color:var(--text2)">liberações = % PLS × R$ 372.888 · retenção mín. R$ 18.644 até habite-se afeta parte da 7ª</td>
+              <td colspan="3" style="font-size:12px;color:var(--text2)">liberações = % PLS × R$ 372.088 (base CAIXA) · retenção mín. 5% (≈ R$ 18.604) até habite-se afeta parte da 7ª</td>
             </tr>
             <tr>
               <td colspan="5" style="font-weight:600;color:var(--amber)">Parcela final bloqueada (habite-se + CND + averbação)</td>
@@ -438,7 +438,7 @@
       </div>
 
       <div class="alert alert-ok admin-only" style="margin-top:1rem;">
-        ✅ O financiamento CAIXA líquido é de <strong>R$ 354.244</strong> (R$ 372.888 menos os R$ 18.644 bloqueados até habite-se). Esse valor cobre <strong>quase toda a obra</strong> — incluindo térreo completo e a maior parte dos pavimentos. Folga estimada: ~R$ 22.067 após as 7 medições.
+        ✅ A CAIXA libera para a construção <strong>R$ 372.088</strong> pelas medições (90% dos R$ 413.400 da construção); 5% (≈ R$ 18.604) fica retido até o habite-se. O restante da construção (≈ R$ 41.312) e qualquer custo acima do orçamento são <strong>recurso próprio</strong>.
       </div>
       <div class="alert alert-warn" style="margin-top:0.5rem;">
         ⚠️ 1º e 2º pavimento dependem de <strong>novo contrato de MO</strong> a ser firmado. Recomendado iniciar orçamentação com construtoras assim que o térreo estiver em fase de revestimento (~jan/2027), para não perder o prazo contratual CAIXA (fev/2028).
@@ -452,43 +452,12 @@
     <!-- RECURSOS (admin) -->
     <div id="tab-recursos" class="panel">
 
-      <!-- cards topo -->
-      <div class="cards obra-original" style="margin-bottom:1.25rem;">
-        <div class="card info">
-          <div class="card-label">Financiamento CAIXA (obra)</div>
-          <div class="card-value">R$ 372.888</div>
-          <div class="card-sub">75,33% do custo PCI</div>
-        </div>
-        <div class="card warn">
-          <div class="card-label">Recursos próprios (obra)</div>
-          <div class="card-value" style="font-size:16px;">A aportar</div>
-          <div class="card-sub">previsão: 13º + PL — dez/2026</div>
-        </div>
-        <div class="card dash">
-          <div class="card-label">FGTS (conta vinculada)</div>
-          <div class="card-value" style="font-size:16px;">Consumido</div>
-          <div class="card-sub">utilizado na quitação do terreno</div>
-        </div>
-        <div class="card">
-          <div class="card-label">Custo PCI total</div>
-          <div class="card-value">R$ 495.000</div>
-          <div class="card-sub">CAIXA cobre até a 5ª medição</div>
-        </div>
-        <div class="card">
-          <div class="card-label">Desembolso médio / medição</div>
-          <div class="card-value">R$ 20.716</div>
-          <div class="card-sub">CAIXA ÷ 18 etapas</div>
-        </div>
-        <div class="card">
-          <div class="card-label">Custo por m²</div>
-          <div class="card-value">R$ 2.181</div>
-          <div class="card-sub">495.000 ÷ 227 m²</div>
-        </div>
-      </div>
+      <!-- cards topo (calculados em buildRecursosOperacao) -->
+      <div class="cards obra-original" id="rec-topo" style="margin-bottom:1.25rem;"></div>
 
       <!-- ══ DESEMBOLSO CONSOLIDADO: MATERIAL + MÃO DE OBRA ══ -->
       <div class="sect-title">Desembolso realizado — material + mão de obra</div>
-      <div class="alert alert-info" id="ds-nota-base" style="margin-bottom:0.75rem;">Percentuais calculados sobre o <strong>saldo do financiamento destinado à obra: R$ 372.888</strong> (financiamento global R$ 454.488 menos R$ 81.600 desembolsados na aquisição do terreno). O PCI de R$ 495.000 não é usado aqui porque inclui a parcela de recursos próprios.</div>
+      <div class="alert alert-info" id="ds-nota-base" style="margin-bottom:0.75rem;">—</div>
       <div class="cards" style="margin-bottom:1rem;">
         <div class="card info">
           <div class="card-label">Materiais comprados</div>
@@ -509,19 +478,29 @@
           <div class="card-sub" id="ds-total-sub">material + MO</div>
         </div>
         <div class="card">
-          <div class="card-label">Consumo do saldo p/ obra</div>
+          <div class="card-label">Consumo do valor da construção</div>
           <div class="card-value" id="ds-pct">—</div>
-          <div class="card-sub" id="ds-base-sub">de R$ 372.888 (454.488 − 81.600 terreno)</div>
+          <div class="card-sub" id="ds-base-sub">—</div>
         </div>
         <div class="card">
           <div class="card-label">Avanço físico medido</div>
           <div class="card-value" id="ds-fisico">—</div>
-          <div class="card-sub">PLS acumulada (CAIXA)</div>
+          <div class="card-sub" id="ds-fisico-sub">PLS acumulada (CAIXA)</div>
         </div>
         <div class="card" id="ds-card-desvio">
           <div class="card-label">Desvio físico × financeiro</div>
           <div class="card-value" id="ds-desvio">—</div>
           <div class="card-sub" id="ds-desvio-sub">—</div>
+        </div>
+        <div class="card" id="ds-card-proprio">
+          <div class="card-label">Recurso próprio aplicado</div>
+          <div class="card-value admin-only" id="ds-proprio">—</div>
+          <div class="card-sub" id="ds-proprio-sub">gasto − liberado pela CAIXA</div>
+        </div>
+        <div class="card" id="ds-card-projetado">
+          <div class="card-label">Custo final no ritmo atual</div>
+          <div class="card-value admin-only" id="ds-projetado">—</div>
+          <div class="card-sub" id="ds-projetado-sub">gasto ÷ avanço físico</div>
         </div>
       </div>
 
@@ -530,8 +509,8 @@
         <div class="progress-exec"   id="ds-bar-mo"  style="left:0%;width:0%;font-size:11px;">MO</div>
       </div>
       <div class="legend" style="margin-bottom:1rem;">
-        <span><div class="dot" style="background:var(--green-mid)"></div>Materiais — <b id="ds-leg-mat">0%</b> do saldo obra</span>
-        <span><div class="dot" style="background:var(--blue-mid)"></div>Mão de obra — <b id="ds-leg-mo">0%</b> do saldo obra</span>
+        <span><div class="dot" style="background:var(--green-mid)"></div>Materiais — <b id="ds-leg-mat">0%</b> da construção</span>
+        <span><div class="dot" style="background:var(--blue-mid)"></div>Mão de obra — <b id="ds-leg-mo">0%</b> da construção</span>
         <span><div class="dot" style="background:var(--surface2);border:1px solid var(--border2)"></div>A desembolsar — <b id="ds-leg-falta">100%</b></span>
       </div>
 
@@ -541,7 +520,7 @@
             <tr>
               <th>Natureza do gasto</th>
               <th class="right admin-only">Valor</th>
-              <th class="right">% do saldo obra<br><span style="font-weight:400;font-size:10px" id="ds-base-th">(R$ 372.888)</span></th>
+              <th class="right">% da construção<br><span style="font-weight:400;font-size:10px" id="ds-base-th">—</span></th>
               <th class="right">% do total gasto</th>
               <th>Origem do recurso</th>
             </tr>
@@ -555,11 +534,11 @@
               <td style="font-size:12px;color:var(--text2)">CAIXA + aportes próprios</td>
             </tr>
             <tr>
-              <td style="font-weight:500">Mão de obra (Barros Rezende)</td>
+              <td style="font-weight:500">Mão de obra</td>
               <td class="right admin-only" id="ds-t-mo">—</td>
               <td class="right" id="ds-t-mo-pci">—</td>
               <td class="right" id="ds-t-mo-rel">—</td>
-              <td style="font-size:12px;color:var(--text2)">CAIXA — teto contratual R$ 115.000</td>
+              <td style="font-size:12px;color:var(--text2)" id="ds-t-mo-orig">CAIXA + recurso próprio</td>
             </tr>
           </tbody>
           <tfoot>
@@ -575,7 +554,7 @@
               <td class="right admin-only" style="font-weight:600" id="ds-t-lib">—</td>
               <td class="right" style="font-weight:600" id="ds-t-lib-pci">—</td>
               <td class="right admin-only" style="font-size:12px;color:var(--text2)" id="ds-t-lib-rel">—</td>
-              <td style="font-size:12px;color:var(--text2)">2 medições confirmadas</td>
+              <td style="font-size:12px;color:var(--text2)" id="ds-t-lib-orig">—</td>
             </tr>
             <tr>
               <td style="font-weight:600;color:var(--amber)">Saldo em caixa (liberado − gasto)</td>
@@ -591,170 +570,17 @@
       <!-- barra de composição -->
       <div class="dono-only">
       <div class="obra-original">
-      <div class="sect-title">Composição dos recursos para a obra</div>
-      <div class="progress-wrap" style="height:32px;">
-        <div class="progress-medido" style="width:75.33%;font-size:12px;">CAIXA 75,3% · R$ 372.888</div>
-        <div class="progress-exec" style="left:75.33%;width:24.67%;font-size:11px;opacity:0.6;">Próprios a aportar (dez/2026)</div>
-      </div>
-      <div class="legend">
-        <span><div class="dot" style="background:var(--green-mid)"></div>CAIXA p/ obra: R$ 372.888 (75,3%)</span>
-        <span><div class="dot" style="background:var(--blue-mid);opacity:0.6"></div>Recursos próprios: a aportar — previsão dez/2026</span>
-        <span><div class="dot" style="background:var(--surface2);border:1px solid var(--border2)"></div>FGTS: consumido na quitação do terreno</span>
-      </div>
-
-      <!-- tabela de composição -->
-      <div class="sect-title">Detalhamento completo dos recursos</div>
-      <div class="table-wrap" style="margin-bottom:1.5rem;">
-        <table>
+      <div class="sect-title">Recursos da operação</div>
+      <div class="alert alert-info" style="margin-bottom:0.75rem;">O teto da operação cobre o <strong>terreno</strong> e a <strong>construção</strong>. Da construção, a CAIXA libera a parte financiada pelas medições (<strong>% da PLS × base CAIXA</strong>): com 100% da obra medida, entra toda a base. O restante da construção — e qualquer custo acima dela — é <strong>recurso próprio</strong>. Para planejar os próximos meses, use a aba <strong>Projeção de custos</strong>.</div>
+      <div class="table-wrap" style="margin-bottom:1rem;">
+        <table class="resumo-table">
           <thead>
-            <tr>
-              <th>Fonte</th>
-              <th class="right">Valor total</th>
-              <th class="right">Destinação terreno</th>
-              <th class="right">Disponível para obra</th>
-              <th class="right">% do custo PCI</th>
-              <th class="right">m² equivalentes</th>
-            </tr>
+            <tr><th>Componente</th><th class="right">Valor</th><th class="right">% do teto</th><th class="right">% da construção</th><th>Situação</th></tr>
           </thead>
-          <tbody>
-            <tr>
-              <td style="font-weight:500">Financiamento CAIXA</td>
-              <td class="right">R$ 454.488</td>
-              <td class="right" style="color:var(--text2)">R$ 81.600 <span style="font-size:11px">(80% de R$102k avaliado)</span></td>
-              <td class="right" style="font-weight:600;color:var(--blue)">R$ 372.888</td>
-              <td class="right">75,33%</td>
-              <td class="right" style="color:var(--text2)">~171,0 m²</td>
-            </tr>
-            <tr>
-              <td style="font-weight:500">Recursos próprios</td>
-              <td class="right">R$ 152.271</td>
-              <td class="right" style="color:var(--text2)">R$ 27.000 <span style="font-size:11px">(aporte terreno)</span></td>
-              <td class="right" style="font-weight:600;color:var(--amber)">R$ 125.271 <span style="font-size:11px">(a aportar dez/2026)</span></td>
-              <td class="right">25,31%</td>
-              <td class="right" style="color:var(--text2)">~57,5 m²</td>
-            </tr>
-            <tr>
-              <td style="font-weight:500">FGTS (conta vinculada)</td>
-              <td class="right">R$ 11.305</td>
-              <td class="right" style="color:var(--red)">R$ 11.305 <span style="font-size:11px">(consumido no terreno)</span></td>
-              <td class="right" style="font-weight:600;color:var(--text3)">R$ 0</td>
-              <td class="right" style="color:var(--text3)">0%</td>
-              <td class="right" style="color:var(--text3)">—</td>
-            </tr>
-            <tr>
-              <td style="font-weight:500;color:var(--green)">Desconto Campos Urbanismo</td>
-              <td class="right" style="color:var(--green)">R$ 3.159</td>
-              <td class="right" style="color:var(--green)">R$ 3.159 <span style="font-size:11px">(abatimento no terreno)</span></td>
-              <td class="right" style="color:var(--text3)">—</td>
-              <td class="right" style="color:var(--text3)">—</td>
-              <td class="right" style="color:var(--text3)">—</td>
-            </tr>
-            <tr style="font-weight:600;border-top:2px solid var(--border2);">
-              <td>TOTAL PARA A OBRA</td>
-              <td class="right">R$ 621.222</td>
-              <td class="right" style="color:var(--text2)">R$ 123.063 <span style="font-size:11px">(terreno quitado)</span></td>
-              <td class="right" style="color:var(--blue)">R$ 498.159</td>
-              <td class="right">100,64%</td>
-              <td class="right" style="color:var(--text2)">227,0 m²</td>
-            </tr>
-          </tbody>
+          <tbody id="rec-tbody"></tbody>
         </table>
       </div>
-
-      <!-- percentuais de conclusão possíveis por fonte -->
-      <div class="sect-title">Quanto cada fonte cobre da obra</div>
-      <div class="cards" style="margin-bottom:1.5rem;">
-        <div class="card info">
-          <div class="card-label">CAIXA (confirmado)</div>
-          <div class="card-value">75,3%</div>
-          <div class="card-sub">~171 m² · R$ 372.888 · até ~5ª medição</div>
-        </div>
-        <div class="card warn">
-          <div class="card-label">Recursos próprios (obra)</div>
-          <div class="card-value">R$ 125.271</div>
-          <div class="card-sub">necessários a partir da 6ª medição (mar/2027)</div>
-        </div>
-        <div class="card ok">
-          <div class="card-label">Desconto Campos Urbanismo</div>
-          <div class="card-value">R$ 3.159</div>
-          <div class="card-sub">abatido no terreno — já realizado</div>
-        </div>
-        <div class="card dash">
-          <div class="card-label">FGTS</div>
-          <div class="card-value" style="font-size:16px;">R$ 0</div>
-          <div class="card-sub">consumido na quitação do terreno</div>
-        </div>
-      </div>
-
-      <!-- estratégia de uso -->
-      <div class="sect-title">Estratégia de uso dos recursos</div>
-      <div class="alert alert-info">
-        O financiamento CAIXA (R$ 372.888) cobre as <strong>fases 1 a 5</strong> da obra integralmente. Os recursos próprios (R$ 125.271) precisam estar disponíveis a partir da <strong>6ª medição (~mar/2027)</strong>, quando entram nas fases de revestimento e acabamento. Previsão de aporte: <strong>13º salário + PLR — dez/2026</strong>. O FGTS (R$ 11.305) foi consumido integralmente na quitação do terreno.
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Fase da obra</th>
-              <th>Itens PCI envolvidos</th>
-              <th class="right">Custo estimado</th>
-              <th class="right">Fonte sugerida</th>
-              <th class="right">% da obra</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="font-weight:500;color:var(--green)">✓ Fase 1 — Fundação e infra</td>
-              <td style="color:var(--text2);font-size:12px">Barracão, sapatas, baldrames, impermeabilização, magro</td>
-              <td class="right">R$ 57.585</td>
-              <td class="right"><span class="badge b-medido">CAIXA ✓</span></td>
-              <td class="right">11,63%</td>
-            </tr>
-            <tr>
-              <td style="font-weight:500;color:var(--amber)">→ Fase 2 — Estrutura e alvenaria</td>
-              <td style="color:var(--text2);font-size:12px">Pilares, vigas, alvenaria 3 pavimentos, escada</td>
-              <td class="right">R$ 109.395</td>
-              <td class="right"><span class="badge b-concluido">CAIXA</span></td>
-              <td class="right">22,10%</td>
-            </tr>
-            <tr>
-              <td style="font-weight:500;color:var(--amber)">→ Fase 3 — Cobertura e fechamentos</td>
-              <td style="color:var(--text2);font-size:12px">Cobertura, esquadrias, vidros, esgoto 1ºpav, pluvial</td>
-              <td class="right">R$ 48.510</td>
-              <td class="right"><span class="badge b-concluido">CAIXA</span></td>
-              <td class="right">9,80%</td>
-            </tr>
-            <tr>
-              <td style="font-weight:500;color:var(--text2)">Fase 4 — Revestimentos</td>
-              <td style="color:var(--text2);font-size:12px">Chapisco, reboco, forros, revestimentos externos, pinturas</td>
-              <td class="right">R$ 88.935</td>
-              <td class="right"><span class="badge b-concluido">CAIXA</span></td>
-              <td class="right">17,97%</td>
-            </tr>
-            <tr>
-              <td style="font-weight:500;color:var(--text2)">Fase 5 — Acabamentos</td>
-              <td style="color:var(--text2);font-size:12px">Pisos, louças, instalações completas, complementos</td>
-              <td class="right">R$ 106.575</td>
-              <td class="right"><span class="badge b-parcial">CAIXA+Prop</span></td>
-              <td class="right">21,53%</td>
-            </tr>
-            <tr style="font-weight:600;border-top:2px solid var(--border2);">
-              <td>TOTAL</td>
-              <td></td>
-              <td class="right">R$ 495.000</td>
-              <td></td>
-              <td class="right">100%</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="alert alert-warn" style="margin-top:1rem;">
-        ⚠️ Os recursos próprios precisam estar disponíveis para as <strong>fases 4 e 5</strong> (revestimentos e acabamentos — a partir de mar/2027). Planejar o aporte com base no 13º salário e PLR de <strong>dez/2026</strong>, mantendo reserva suficiente para cobrir essas etapas sem interrupção da obra.
-      </div>
-      <div class="alert alert-info" style="margin-top:0.5rem;">
-        💡 O FGTS já foi utilizado na quitação do terreno e <strong>não está disponível</strong> para a obra. Todo o complemento das fases finais depende exclusivamente dos recursos próprios.
-      </div>
+      <div class="alert" id="rec-alerta" style="margin-bottom:1rem;"></div>
 
       </div><!-- /dono-only -->
       </div><!-- /obra-original -->
@@ -1494,9 +1320,9 @@
         <div class="card"><div class="card-label">Contrato</div><div class="card-value" style="font-size:14px;">1.4444.2662250-5</div><div class="card-sub">assinado 06/05/2026</div></div>
         <div class="card"><div class="card-label">Financiamento CAIXA</div><div class="card-value" style="font-size:18px;">R$ 454.488</div><div class="card-sub">taxa 11,39% a.a. · SAC · TR</div></div>
         <div class="card"><div class="card-label">Terreno (80% de R$102k)</div><div class="card-value" style="font-size:18px;">R$ 81.600</div><div class="card-sub">Campos Urbanismo SPE</div></div>
-        <div class="card info"><div class="card-label">Saldo p/ obra</div><div class="card-value" style="font-size:18px;">R$ 372.888</div><div class="card-sub">454.488 − 81.600</div></div>
-        <div class="card"><div class="card-label">Recursos próprios</div><div class="card-value" style="font-size:18px;">R$ 152.271</div><div class="card-sub">FGTS: consumido no terreno</div></div>
-        <div class="card"><div class="card-label">Custo PCI total</div><div class="card-value" style="font-size:18px;">R$ 495.000</div><div class="card-sub">materiais + serviços c/ BDI</div></div>
+        <div class="card info"><div class="card-label">CAIXA p/ construção</div><div class="card-value" style="font-size:18px;">R$ 372.088</div><div class="card-sub">base das medições (454.488 − 81.600 terreno ≈ 372.888 no contrato)</div></div>
+        <div class="card"><div class="card-label">Recurso próprio na construção</div><div class="card-value" style="font-size:18px;">R$ 41.312</div><div class="card-sub">413.400 − 372.088 (FGTS consumido no terreno)</div></div>
+        <div class="card"><div class="card-label">Teto da operação</div><div class="card-value" style="font-size:18px;">R$ 495.000</div><div class="card-sub">terreno R$ 81.600 + construção R$ 413.400</div></div>
         <div class="card"><div class="card-label">MO Barros Rezende</div><div class="card-value" style="font-size:18px;">R$ 115.000</div><div class="card-sub">térreo · estimativa atual.</div></div>
         <div class="card"><div class="card-label">Prazo de obra</div><div class="card-value" style="font-size:18px;">21 meses</div><div class="card-sub">vence ~fev/2028</div></div>
         <div class="card warn"><div class="card-label">Encargo mensal</div><div class="card-value" style="font-size:18px;">R$ 5.522</div><div class="card-sub">1º venc. 10/06/2026</div></div>
@@ -1535,16 +1361,16 @@
   </div><!-- /container -->
 </div><!-- /app -->
 
-<script src="js/config.js?v=2.12"></script>
-<script src="js/nuvem.js?v=2.12"></script>
-<script src="js/app.js?v=2.12"></script>
-<script src="js/andares.js?v=2.12"></script>
-<script src="js/mao-de-obra.js?v=2.12"></script>
-<script src="js/materiais.js?v=2.12"></script>
-<script src="js/medicoes.js?v=2.12"></script>
-<script src="js/pls.js?v=2.12"></script>
-<script src="js/projecao.js?v=2.12"></script>
-<script src="js/init.js?v=2.12"></script>
+<script src="js/config.js?v=2.13"></script>
+<script src="js/nuvem.js?v=2.13"></script>
+<script src="js/app.js?v=2.13"></script>
+<script src="js/andares.js?v=2.13"></script>
+<script src="js/mao-de-obra.js?v=2.13"></script>
+<script src="js/materiais.js?v=2.13"></script>
+<script src="js/medicoes.js?v=2.13"></script>
+<script src="js/pls.js?v=2.13"></script>
+<script src="js/projecao.js?v=2.13"></script>
+<script src="js/init.js?v=2.13"></script>
 </body>
 </html>
 

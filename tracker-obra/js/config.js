@@ -1,5 +1,5 @@
 /* ══ VERSÃO ════════════════════════════════════════════════════ */
-const APP_VERSION = '2.12';
+const APP_VERSION = '2.13';
 const VERSOES = [
   { v:'1.0',  data:'19/06/2026', autor:'Claude', desc:'Criação do tracker — PCI, cronograma e histórico base' },
   { v:'1.1',  data:'19/06/2026', autor:'Claude', desc:'Adição do sistema de login (admin/visitante) com senha hash SHA-256' },
@@ -66,11 +66,15 @@ const VERSOES = [
   { v:'2.10', data:'13/11/2026', autor:'Claude', desc:'PLS em PDF: anexar no Confirmar medição — o tracker lê o PDF, preenche a grade item a item e confere acumulado anterior × total pago, alvará vencido e data do levantamento · PDF fica guardado na medição (Storage privado) e abre pelo 📎 · PDF digitalizado é anexado com preenchimento manual' },
   { v:'2.11', data:'13/11/2026', autor:'Claude', desc:'PLS em PDF não é mais guardada: o arquivo é lido só no navegador, preenche e confere a grade, e é descartado ao confirmar a medição — ficam gravados apenas os percentuais · bucket de arquivos removido · medição sem PLS pode receber os % por "ler PLS"' },
   { v:'2.12', data:'13/11/2026', autor:'Claude', desc:'Nova aba Projeção de custos: etapas futuras com material, mão de obra e outros por mês · liberação da CAIXA calculada pelo avanço de cada etapa · aportes de recursos próprios · fluxo de caixa mensal a partir do caixa de hoje com a necessidade de recurso próprio · mão de obra prevista × teto de cada frente' },
+  { v:'2.13', data:'30/11/2026', autor:'Claude', desc:'Coerência de valores: teto da operação R$ 495.000 = terreno R$ 81.600 + construção R$ 413.400; CAIXA libera R$ 372.088 da construção pelas medições e R$ 41.312 são recurso próprio · desembolso e desvio calculados sobre a construção, com recurso próprio aplicado × previsto e custo final no ritmo atual · quadro Recursos da operação substitui a estratégia antiga · textos de Recursos, Contrato e Cronograma corrigidos' },
 ];
 
 /* ══ CONFIG ══════════════════════════════════════════════════ */
 let   STORAGE_KEY = 'tracker_obra';   // redefinida por obra em abrirObra()
 let BASE_OBRA   = 0;
-let ORCAMENTO   = 0;   // custo total (PCI) da obra aberta
+let ORCAMENTO   = 0;   // teto total da operação (terreno + construção)
+let TERRENO     = 0;   // parte do teto usada no terreno
+/* valor da construção: teto − terreno (sem teto informado, a base da CAIXA) */
+function valorConstrucao() { return ORCAMENTO > 0 ? Math.max(BASE_OBRA, ORCAMENTO - TERRENO) : BASE_OBRA; }
 let MED_PCT     = 0;   // % e valor já liberados pela CAIXA (soma das medições confirmadas)
 let MED_VAL     = 0;

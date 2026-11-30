@@ -220,6 +220,7 @@ async function baixarDados() {
   ]);
   obraVersao = (ob.data && ob.data.atualizado_em) || null;
   obraOriginal = !!(ob.data && ob.data.detalhes_fixos);
+  TERRENO = Number(ob.data && ob.data.terreno) || 0;
   carregarTetosMO(ob.data);
   document.body.classList.toggle('obra-original-on', obraOriginal);
   itens = (it.data || []).map(r => ({ id: r.ordem || r.id, desc: r.descricao, pciPct: +r.pci_pct,

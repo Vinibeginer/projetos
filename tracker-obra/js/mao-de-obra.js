@@ -320,28 +320,36 @@ function buildDesembolso() {
   const mo    = totalMOPago();
   const total = mat + mo;
 
-  const pctMat   = mat   / BASE_OBRA * 100;
-  const pctMO    = mo    / BASE_OBRA * 100;
-  const pctTotal = total / BASE_OBRA * 100;
+  // base de todos os %: valor da construção (teto − terreno); a CAIXA libera BASE_OBRA dele
+  const VC       = valorConstrucao();
+  const pctMat   = mat   / VC * 100;
+  const pctMO    = mo    / VC * 100;
+  const pctTotal = total / VC * 100;
   const relMat   = total > 0 ? mat / total * 100 : 0;
   const relMO    = total > 0 ? mo  / total * 100 : 0;
 
   const liberado = MED_VAL;                       // acumulado pago pela CAIXA
-  const pctLib   = liberado / BASE_OBRA * 100;
+  const pctLib   = liberado / VC * 100;
   const saldo    = liberado - total;               // dinheiro em caixa ainda não gasto
-  const pctSaldo = saldo / BASE_OBRA * 100;
+  const pctSaldo = saldo / VC * 100;
 
-  const fisico   = MED_PCT;                        // % PLS acumulada
+  const fisico   = MED_PCT;                        // % PLS acumulada (avanço físico da construção)
+  const executado = fisico / 100 * VC;             // valor da construção já executado
   const desvio   = fisico - pctTotal;              // + = obra adiantada em relação ao gasto
+  const proprio  = total - liberado;               // recurso próprio já aplicado
+  const proprioPrev = fisico / 100 * Math.max(0, VC - BASE_OBRA);   // parte própria prevista do que já foi executado
+  const projetado = fisico > 0 ? total / (fisico / 100) : 0;        // custo final no ritmo atual
 
   const p1 = v => v.toFixed(1).replace('.', ',') + '%';
   const set = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
 
   // rótulos da base
   const nota = document.getElementById('ds-nota-base');
-  if (nota && !obraOriginal) nota.innerHTML = 'Percentuais calculados sobre o <strong>recurso disponível para a obra: ' + fmt(BASE_OBRA) + '</strong>.';
-  set('ds-base-sub', 'de ' + fmt(BASE_OBRA));
-  set('ds-base-th',  '(' + fmt(BASE_OBRA) + ')');
+  if (nota) nota.innerHTML = 'Percentuais calculados sobre o <strong>valor da construção: ' + fmt(VC) + '</strong>' +
+    (ORCAMENTO > 0 && TERRENO > 0 ? ' (teto da operação ' + fmt(ORCAMENTO) + ' − terreno ' + fmt(TERRENO) + ')' : '') + '.' +
+    (VC > BASE_OBRA + 1 ? ' A CAIXA libera <strong>' + fmt(BASE_OBRA) + '</strong> dele pelas medições; <strong>' + fmt(VC - BASE_OBRA) + '</strong> são recurso próprio.' : '');
+  set('ds-base-sub', 'de ' + fmt(VC) + ' (construção)');
+  set('ds-base-th',  '(' + fmt(VC) + ')');
 
   // cards
   set('ds-mat',   fmt(mat));
@@ -354,10 +362,23 @@ function buildDesembolso() {
   set('ds-total-pct-big', p1(pctTotal));
   set('ds-pct',    p1(pctTotal));
   set('ds-fisico', p1(fisico));
+  set('ds-fisico-sub', '= ' + fmt(executado) + ' executado · CAIXA pagou ' + fmt(liberado));
   set('ds-desvio', (desvio >= 0 ? '+' : '') + p1(desvio));
   set('ds-desvio-sub', desvio >= 0
-      ? 'obra medida acima do desembolso'
-      : 'desembolso acima do medido');
+      ? 'obra executada ' + fmt(executado - total) + ' acima do gasto'
+      : 'gasto ' + fmt(total - executado) + ' acima do executado');
+  set('ds-proprio', fmt(proprio));
+  set('ds-proprio-sub', 'previsto até aqui ' + fmt(proprioPrev) + (proprio - proprioPrev > 1 ? ' · ' + fmt(proprio - proprioPrev) + ' a mais' : ''));
+  const cardPr = document.getElementById('ds-card-proprio');
+  if (cardPr) cardPr.className = 'card ' + (proprio > proprioPrev + 1 ? 'warn' : 'ok');
+  set('ds-projetado', projetado ? fmt(projetado) : '—');
+  set('ds-projetado-sub', projetado ? (projetado > VC ? fmt(projetado - VC) + ' acima' : fmt(VC - projetado) + ' abaixo') +
+      ' da construção · compras antecipadas de material elevam esta projeção' : 'sem avanço medido');
+  const cardPj = document.getElementById('ds-card-projetado');
+  if (cardPj) cardPj.className = 'card ' + (projetado > VC ? 'warn' : 'ok');
+  set('ds-t-lib-orig', medicoesConfirmadas.length + ' medição(ões) confirmada(s)');
+  set('ds-t-mo-orig', MO_TETO > 0 ? 'teto dos andares ' + fmt(MO_TETO) : 'CAIXA + recurso próprio');
+  buildRecursosOperacao();
   const cardDesvio = document.getElementById('ds-card-desvio');
   if (cardDesvio) cardDesvio.className = 'card ' + (desvio >= 0 ? 'ok' : 'warn');
 
@@ -395,14 +416,65 @@ function buildDesembolso() {
   if (al) {
     if (saldo >= 0) {
       al.className = 'alert alert-ok';
-      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> do saldo p/ obra (materiais ' + p1(pctMat) +
+      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> da construção (materiais ' + p1(pctMat) +
         ' + MO ' + p1(pctMO) + '). A CAIXA já liberou <strong>' + p1(pctLib) +
         '</strong> — sobra <strong>' + p1(pctSaldo) + '</strong> em caixa' +
         (isAdmin ? ' (' + fmt(saldo) + ').' : '.');
     } else {
       al.className = 'alert alert-warn';
-      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> do saldo p/ obra, acima dos <strong>' + p1(pctLib) +
+      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> da construção, acima dos <strong>' + p1(pctLib) +
         '</strong> liberados pela CAIXA. A diferença saiu de recursos próprios.';
+    }
+  }
+}
+
+/* quadro "Recursos da operação": teto = terreno + construção; construção = CAIXA + recurso próprio */
+function buildRecursosOperacao() {
+  const tb = document.getElementById('rec-tbody');
+  const topo = document.getElementById('rec-topo');
+  if (!tb && !topo) return;
+  const VC = valorConstrucao(), teto = ORCAMENTO > 0 ? ORCAMENTO : VC + TERRENO;
+  const proprioObra = Math.max(0, VC - BASE_OBRA);
+  const liberado = medicoesConfirmadas.reduce((s, m) => s + (+m.valor || 0), 0);
+  const gasto = totalMat() + totalMaterial() + totalMOPago();
+  const aplicado = gasto - liberado;
+  const executado = MED_PCT / 100 * VC;
+  const prevAteAqui = MED_PCT / 100 * proprioObra;
+  const p1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + '%';
+  const card = (lbl, val, sub, cls) => `<div class="card ${cls || ''}"><div class="card-label">${lbl}</div><div class="card-value">${val}</div><div class="card-sub">${sub}</div></div>`;
+
+  if (topo) topo.innerHTML =
+    card('Teto da operação', fmt(teto), 'terreno + construção') +
+    (TERRENO > 0 ? card('Terreno', fmt(TERRENO), p1(TERRENO / teto * 100) + ' do teto · quitado na aquisição', 'dash') : '') +
+    card('Construção', fmt(VC), obraOriginal ? '≈ ' + fmt(VC / 227) + '/m² (227 m²)' : 'base do avanço físico', 'info') +
+    card('CAIXA p/ construção', fmt(BASE_OBRA), p1(BASE_OBRA / VC * 100) + ' da construção · liberado ' + fmt(liberado), 'ok') +
+    (proprioObra > 0 ? card('Recurso próprio previsto', fmt(proprioObra), p1(proprioObra / VC * 100) + ' da construção · aplicado ' + fmt(Math.max(0, aplicado)), aplicado > proprioObra ? 'warn' : '') : '');
+
+  if (tb) {
+    const linha = (nome, val, pTeto, pCons, sit, estilo) =>
+      `<tr${estilo ? ` style="${estilo}"` : ''}><td>${nome}</td><td class="right" style="font-weight:600">${fmt(val)}</td>` +
+      `<td class="right">${pTeto}</td><td class="right">${pCons}</td><td style="font-size:12px;color:var(--text2)">${sit}</td></tr>`;
+    tb.innerHTML =
+      linha('<strong>Teto da operação</strong>', teto, '100%', '—', 'terreno + construção', 'background:var(--surface2)') +
+      (TERRENO > 0 ? linha('Terreno', TERRENO, p1(TERRENO / teto * 100), '—', 'quitado na aquisição') : '') +
+      linha('<strong>Construção</strong>', VC, p1(VC / teto * 100), '100%', `executado ${p1(MED_PCT)} ≈ ${fmt(executado)} · gasto ${fmt(gasto)}`) +
+      linha('&nbsp;&nbsp;↳ CAIXA (medições)', BASE_OBRA, p1(BASE_OBRA / teto * 100), p1(BASE_OBRA / VC * 100),
+        `liberado ${fmt(liberado)} (${medicoesConfirmadas.length} medições) · a liberar ${fmt(BASE_OBRA - liberado)}`) +
+      (proprioObra > 0 ? linha('&nbsp;&nbsp;↳ Recurso próprio', proprioObra, p1(proprioObra / teto * 100), p1(proprioObra / VC * 100),
+        `previsto até aqui ${fmt(prevAteAqui)} · aplicado ${fmt(Math.max(0, aplicado))}`) : '');
+  }
+
+  const al = document.getElementById('rec-alerta');
+  if (al) {
+    if (aplicado > proprioObra && proprioObra > 0) {
+      al.className = 'alert alert-warn';
+      al.innerHTML = `⚠️ O recurso próprio já aplicado (<strong>${fmt(aplicado)}</strong>) passou o previsto para a construção inteira (<strong>${fmt(proprioObra)}</strong>), com ${p1(MED_PCT)} da obra executada. Isso indica <strong>custo acima do orçamento</strong> — ou compras de material antecipadas. Acompanhe na aba Projeção de custos.`;
+    } else if (aplicado > prevAteAqui + 1) {
+      al.className = 'alert alert-warn';
+      al.innerHTML = `Recurso próprio aplicado (<strong>${fmt(aplicado)}</strong>) acima do previsto até aqui (${fmt(prevAteAqui)}), mas ainda dentro do previsto para a obra inteira (${fmt(proprioObra)}).`;
+    } else {
+      al.className = 'alert alert-ok';
+      al.innerHTML = `Recurso próprio aplicado (${fmt(Math.max(0, aplicado))}) dentro do previsto até aqui (${fmt(prevAteAqui)}).`;
     }
   }
 }
