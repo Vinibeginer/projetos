@@ -173,7 +173,7 @@ function buildTable() {
         <td style="color:var(--text3);font-size:12px">${item.id}</td>
         <td${obsAttr}>${esc(item.desc)}${novoBadge}${isPrev?' <span style="font-size:11px;color:var(--text3)">(prev.)</span>':''}</td>
         <td class="right" style="color:var(--text2)">${fmtP(item.pciPct)}</td>
-        <td class="right" style="color:var(--text2)">${fmt(item.pciPct/100*ORCAMENTO)}</td>
+        <td class="right" style="color:var(--text2)">${fmt(item.pciPct/100*valorConstrucao())}</td>
         <td class="center"><span class="badge ${cls}">${lbl}</span></td>
         <td class="center">${execLabel}</td>
         <td>${barHTML}</td>`;
