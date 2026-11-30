@@ -9,7 +9,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Obra — Vinícius Ornellas</title>
-<link rel="stylesheet" href="css/app.css?v=2.13">
+<link rel="stylesheet" href="css/app.css?v=2.14">
 </head>
 <body>
 
@@ -438,7 +438,7 @@
       </div>
 
       <div class="alert alert-ok admin-only" style="margin-top:1rem;">
-        ✅ A CAIXA libera para a construção <strong>R$ 372.088</strong> pelas medições (90% dos R$ 413.400 da construção); 5% (≈ R$ 18.604) fica retido até o habite-se. O restante da construção (≈ R$ 41.312) e qualquer custo acima do orçamento são <strong>recurso próprio</strong>.
+        ✅ A base da obra é <strong>R$ 372.088</strong>, liberada pela CAIXA pelas medições (% da PLS × base); 5% (≈ R$ 18.604) fica retido até o habite-se. Custos acima do liberado são <strong>recurso próprio</strong>.
       </div>
       <div class="alert alert-warn" style="margin-top:0.5rem;">
         ⚠️ 1º e 2º pavimento dependem de <strong>novo contrato de MO</strong> a ser firmado. Recomendado iniciar orçamentação com construtoras assim que o térreo estiver em fase de revestimento (~jan/2027), para não perder o prazo contratual CAIXA (fev/2028).
@@ -478,7 +478,7 @@
           <div class="card-sub" id="ds-total-sub">material + MO</div>
         </div>
         <div class="card">
-          <div class="card-label">Consumo do valor da construção</div>
+          <div class="card-label">Consumo da base da obra</div>
           <div class="card-value" id="ds-pct">—</div>
           <div class="card-sub" id="ds-base-sub">—</div>
         </div>
@@ -509,8 +509,8 @@
         <div class="progress-exec"   id="ds-bar-mo"  style="left:0%;width:0%;font-size:11px;">MO</div>
       </div>
       <div class="legend" style="margin-bottom:1rem;">
-        <span><div class="dot" style="background:var(--green-mid)"></div>Materiais — <b id="ds-leg-mat">0%</b> da construção</span>
-        <span><div class="dot" style="background:var(--blue-mid)"></div>Mão de obra — <b id="ds-leg-mo">0%</b> da construção</span>
+        <span><div class="dot" style="background:var(--green-mid)"></div>Materiais — <b id="ds-leg-mat">0%</b> da base</span>
+        <span><div class="dot" style="background:var(--blue-mid)"></div>Mão de obra — <b id="ds-leg-mo">0%</b> da base</span>
         <span><div class="dot" style="background:var(--surface2);border:1px solid var(--border2)"></div>A desembolsar — <b id="ds-leg-falta">100%</b></span>
       </div>
 
@@ -520,7 +520,7 @@
             <tr>
               <th>Natureza do gasto</th>
               <th class="right admin-only">Valor</th>
-              <th class="right">% da construção<br><span style="font-weight:400;font-size:10px" id="ds-base-th">—</span></th>
+              <th class="right">% da base da obra<br><span style="font-weight:400;font-size:10px" id="ds-base-th">—</span></th>
               <th class="right">% do total gasto</th>
               <th>Origem do recurso</th>
             </tr>
@@ -571,11 +571,11 @@
       <div class="dono-only">
       <div class="obra-original">
       <div class="sect-title">Recursos da operação</div>
-      <div class="alert alert-info" style="margin-bottom:0.75rem;">O teto da operação cobre o <strong>terreno</strong> e a <strong>construção</strong>. Da construção, a CAIXA libera a parte financiada pelas medições (<strong>% da PLS × base CAIXA</strong>): com 100% da obra medida, entra toda a base. O restante da construção — e qualquer custo acima dela — é <strong>recurso próprio</strong>. Para planejar os próximos meses, use a aba <strong>Projeção de custos</strong>.</div>
+      <div class="alert alert-info" style="margin-bottom:0.75rem;">A <strong>base da obra</strong> é o valor que a CAIXA libera pelas medições (<strong>% da PLS × base</strong>) — é sobre ela que o tracker calcula avanço, desvio e valores. O teto da operação inclui também o terreno e a contrapartida própria, que ficam fora da base. Gasto acima do liberado é <strong>recurso próprio</strong>; para planejar os próximos meses, use a aba <strong>Projeção de custos</strong>.</div>
       <div class="table-wrap" style="margin-bottom:1rem;">
         <table class="resumo-table">
           <thead>
-            <tr><th>Componente</th><th class="right">Valor</th><th class="right">% do teto</th><th class="right">% da construção</th><th>Situação</th></tr>
+            <tr><th>Componente</th><th class="right">Valor</th><th class="right">% do teto</th><th>Situação</th></tr>
           </thead>
           <tbody id="rec-tbody"></tbody>
         </table>
@@ -1320,9 +1320,9 @@
         <div class="card"><div class="card-label">Contrato</div><div class="card-value" style="font-size:14px;">1.4444.2662250-5</div><div class="card-sub">assinado 06/05/2026</div></div>
         <div class="card"><div class="card-label">Financiamento CAIXA</div><div class="card-value" style="font-size:18px;">R$ 454.488</div><div class="card-sub">taxa 11,39% a.a. · SAC · TR</div></div>
         <div class="card"><div class="card-label">Terreno (80% de R$102k)</div><div class="card-value" style="font-size:18px;">R$ 81.600</div><div class="card-sub">Campos Urbanismo SPE</div></div>
-        <div class="card info"><div class="card-label">CAIXA p/ construção</div><div class="card-value" style="font-size:18px;">R$ 372.088</div><div class="card-sub">base das medições (454.488 − 81.600 terreno ≈ 372.888 no contrato)</div></div>
-        <div class="card"><div class="card-label">Recurso próprio na construção</div><div class="card-value" style="font-size:18px;">R$ 41.312</div><div class="card-sub">413.400 − 372.088 (FGTS consumido no terreno)</div></div>
-        <div class="card"><div class="card-label">Teto da operação</div><div class="card-value" style="font-size:18px;">R$ 495.000</div><div class="card-sub">terreno R$ 81.600 + construção R$ 413.400</div></div>
+        <div class="card info"><div class="card-label">Base da obra (CAIXA)</div><div class="card-value" style="font-size:18px;">R$ 372.088</div><div class="card-sub">base das medições (454.488 − 81.600 terreno ≈ 372.888 no contrato)</div></div>
+        <div class="card"><div class="card-label">Contrapartida própria</div><div class="card-value" style="font-size:18px;">R$ 41.312</div><div class="card-sub">495.000 − 81.600 − 372.088 (fora da base)</div></div>
+        <div class="card"><div class="card-label">Teto da operação</div><div class="card-value" style="font-size:18px;">R$ 495.000</div><div class="card-sub">terreno R$ 81.600 + base R$ 372.088 + contrapartida R$ 41.312</div></div>
         <div class="card"><div class="card-label">MO Barros Rezende</div><div class="card-value" style="font-size:18px;">R$ 115.000</div><div class="card-sub">térreo · estimativa atual.</div></div>
         <div class="card"><div class="card-label">Prazo de obra</div><div class="card-value" style="font-size:18px;">21 meses</div><div class="card-sub">vence ~fev/2028</div></div>
         <div class="card warn"><div class="card-label">Encargo mensal</div><div class="card-value" style="font-size:18px;">R$ 5.522</div><div class="card-sub">1º venc. 10/06/2026</div></div>
@@ -1361,16 +1361,16 @@
   </div><!-- /container -->
 </div><!-- /app -->
 
-<script src="js/config.js?v=2.13"></script>
-<script src="js/nuvem.js?v=2.13"></script>
-<script src="js/app.js?v=2.13"></script>
-<script src="js/andares.js?v=2.13"></script>
-<script src="js/mao-de-obra.js?v=2.13"></script>
-<script src="js/materiais.js?v=2.13"></script>
-<script src="js/medicoes.js?v=2.13"></script>
-<script src="js/pls.js?v=2.13"></script>
-<script src="js/projecao.js?v=2.13"></script>
-<script src="js/init.js?v=2.13"></script>
+<script src="js/config.js?v=2.14"></script>
+<script src="js/nuvem.js?v=2.14"></script>
+<script src="js/app.js?v=2.14"></script>
+<script src="js/andares.js?v=2.14"></script>
+<script src="js/mao-de-obra.js?v=2.14"></script>
+<script src="js/materiais.js?v=2.14"></script>
+<script src="js/medicoes.js?v=2.14"></script>
+<script src="js/pls.js?v=2.14"></script>
+<script src="js/projecao.js?v=2.14"></script>
+<script src="js/init.js?v=2.14"></script>
 </body>
 </html>
 
