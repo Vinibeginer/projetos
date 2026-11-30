@@ -320,7 +320,7 @@ function buildDesembolso() {
   const mo    = totalMOPago();
   const total = mat + mo;
 
-  // base de todos os %: valor da construção (teto − terreno); a CAIXA libera BASE_OBRA dele
+  // base de todos os %: valor base da obra (o que a CAIXA libera pelas medições)
   const VC       = valorConstrucao();
   const pctMat   = mat   / VC * 100;
   const pctMO    = mo    / VC * 100;
@@ -333,8 +333,8 @@ function buildDesembolso() {
   const saldo    = liberado - total;               // dinheiro em caixa ainda não gasto
   const pctSaldo = saldo / VC * 100;
 
-  const fisico   = MED_PCT;                        // % PLS acumulada (avanço físico da construção)
-  const executado = fisico / 100 * VC;             // valor da construção já executado
+  const fisico   = MED_PCT;                        // % PLS acumulada (avanço físico)
+  const executado = fisico / 100 * VC;             // valor da obra já executado (= liberado pela CAIXA)
   const desvio   = fisico - pctTotal;              // + = obra adiantada em relação ao gasto
   const proprio  = total - liberado;               // recurso próprio já aplicado
   const proprioPrev = fisico / 100 * Math.max(0, VC - BASE_OBRA);   // parte própria prevista do que já foi executado
@@ -345,10 +345,9 @@ function buildDesembolso() {
 
   // rótulos da base
   const nota = document.getElementById('ds-nota-base');
-  if (nota) nota.innerHTML = 'Percentuais calculados sobre o <strong>valor da construção: ' + fmt(VC) + '</strong>' +
-    (ORCAMENTO > 0 && TERRENO > 0 ? ' (teto da operação ' + fmt(ORCAMENTO) + ' − terreno ' + fmt(TERRENO) + ')' : '') + '.' +
-    (VC > BASE_OBRA + 1 ? ' A CAIXA libera <strong>' + fmt(BASE_OBRA) + '</strong> dele pelas medições; <strong>' + fmt(VC - BASE_OBRA) + '</strong> são recurso próprio.' : '');
-  set('ds-base-sub', 'de ' + fmt(VC) + ' (construção)');
+  if (nota) nota.innerHTML = 'Percentuais calculados sobre o <strong>valor base da obra: ' + fmt(VC) + '</strong> — o que a CAIXA libera pelas medições (% da PLS × base).' +
+    (ORCAMENTO > VC ? ' Teto da operação ' + fmt(ORCAMENTO) + (TERRENO > 0 ? ' = terreno ' + fmt(TERRENO) + ' + base ' + fmt(VC) + ' + contrapartida própria ' + fmt(ORCAMENTO - TERRENO - VC) : '') + ' (fora da base).' : '');
+  set('ds-base-sub', 'de ' + fmt(VC) + ' (base da obra)');
   set('ds-base-th',  '(' + fmt(VC) + ')');
 
   // cards
@@ -368,12 +367,13 @@ function buildDesembolso() {
       ? 'obra executada ' + fmt(executado - total) + ' acima do gasto'
       : 'gasto ' + fmt(total - executado) + ' acima do executado');
   set('ds-proprio', fmt(proprio));
-  set('ds-proprio-sub', 'previsto até aqui ' + fmt(proprioPrev) + (proprio - proprioPrev > 1 ? ' · ' + fmt(proprio - proprioPrev) + ' a mais' : ''));
+  set('ds-proprio-sub', proprioPrev > 1 ? 'previsto até aqui ' + fmt(proprioPrev) + (proprio - proprioPrev > 1 ? ' · ' + fmt(proprio - proprioPrev) + ' a mais' : '')
+      : (proprio > 0 ? 'gasto acima do liberado pela CAIXA' : 'liberado cobre o gasto'));
   const cardPr = document.getElementById('ds-card-proprio');
   if (cardPr) cardPr.className = 'card ' + (proprio > proprioPrev + 1 ? 'warn' : 'ok');
   set('ds-projetado', projetado ? fmt(projetado) : '—');
   set('ds-projetado-sub', projetado ? (projetado > VC ? fmt(projetado - VC) + ' acima' : fmt(VC - projetado) + ' abaixo') +
-      ' da construção · compras antecipadas de material elevam esta projeção' : 'sem avanço medido');
+      ' da base · compras antecipadas de material elevam esta projeção' : 'sem avanço medido');
   const cardPj = document.getElementById('ds-card-projetado');
   if (cardPj) cardPj.className = 'card ' + (projetado > VC ? 'warn' : 'ok');
   set('ds-t-lib-orig', medicoesConfirmadas.length + ' medição(ões) confirmada(s)');
@@ -416,65 +416,61 @@ function buildDesembolso() {
   if (al) {
     if (saldo >= 0) {
       al.className = 'alert alert-ok';
-      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> da construção (materiais ' + p1(pctMat) +
+      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> da base da obra (materiais ' + p1(pctMat) +
         ' + MO ' + p1(pctMO) + '). A CAIXA já liberou <strong>' + p1(pctLib) +
         '</strong> — sobra <strong>' + p1(pctSaldo) + '</strong> em caixa' +
         (isAdmin ? ' (' + fmt(saldo) + ').' : '.');
     } else {
       al.className = 'alert alert-warn';
-      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> da construção, acima dos <strong>' + p1(pctLib) +
+      al.innerHTML = 'Desembolsado <strong>' + p1(pctTotal) + '</strong> da base da obra, acima dos <strong>' + p1(pctLib) +
         '</strong> liberados pela CAIXA. A diferença saiu de recursos próprios.';
     }
   }
 }
 
-/* quadro "Recursos da operação": teto = terreno + construção; construção = CAIXA + recurso próprio */
+/* quadro "Recursos da operação": teto = terreno + base da obra (CAIXA) + contrapartida própria */
 function buildRecursosOperacao() {
   const tb = document.getElementById('rec-tbody');
   const topo = document.getElementById('rec-topo');
   if (!tb && !topo) return;
-  const VC = valorConstrucao(), teto = ORCAMENTO > 0 ? ORCAMENTO : VC + TERRENO;
-  const proprioObra = Math.max(0, VC - BASE_OBRA);
+  const base = BASE_OBRA;
+  const teto = ORCAMENTO > 0 ? ORCAMENTO : base + TERRENO;
+  const contrapartida = Math.max(0, teto - TERRENO - base);
   const liberado = medicoesConfirmadas.reduce((s, m) => s + (+m.valor || 0), 0);
   const gasto = totalMat() + totalMaterial() + totalMOPago();
   const aplicado = gasto - liberado;
-  const executado = MED_PCT / 100 * VC;
-  const prevAteAqui = MED_PCT / 100 * proprioObra;
   const p1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + '%';
   const card = (lbl, val, sub, cls) => `<div class="card ${cls || ''}"><div class="card-label">${lbl}</div><div class="card-value">${val}</div><div class="card-sub">${sub}</div></div>`;
 
   if (topo) topo.innerHTML =
-    card('Teto da operação', fmt(teto), 'terreno + construção') +
-    (TERRENO > 0 ? card('Terreno', fmt(TERRENO), p1(TERRENO / teto * 100) + ' do teto · quitado na aquisição', 'dash') : '') +
-    card('Construção', fmt(VC), obraOriginal ? '≈ ' + fmt(VC / 227) + '/m² (227 m²)' : 'base do avanço físico', 'info') +
-    card('CAIXA p/ construção', fmt(BASE_OBRA), p1(BASE_OBRA / VC * 100) + ' da construção · liberado ' + fmt(liberado), 'ok') +
-    (proprioObra > 0 ? card('Recurso próprio previsto', fmt(proprioObra), p1(proprioObra / VC * 100) + ' da construção · aplicado ' + fmt(Math.max(0, aplicado)), aplicado > proprioObra ? 'warn' : '') : '');
+    card('Base da obra (CAIXA)', fmt(base), 'base de todos os cálculos' + (obraOriginal ? ' · ≈ ' + fmt(base / 227) + '/m² (227 m²)' : ''), 'info') +
+    card('Liberado pela CAIXA', fmt(liberado), p1(liberado / base * 100) + ' da base · a liberar ' + fmt(base - liberado), 'ok') +
+    card('Recurso próprio aplicado', fmt(Math.max(0, aplicado)), 'gasto ' + fmt(gasto) + ' − liberado', aplicado > 0 ? 'warn' : 'ok') +
+    (ORCAMENTO > 0 ? card('Teto da operação', fmt(teto), (TERRENO > 0 ? 'terreno + base + contrapartida' : 'informativo')) : '') +
+    (TERRENO > 0 ? card('Terreno', fmt(TERRENO), 'quitado na aquisição', 'dash') : '');
 
   if (tb) {
-    const linha = (nome, val, pTeto, pCons, sit, estilo) =>
+    const linha = (nome, val, pTeto, sit, estilo) =>
       `<tr${estilo ? ` style="${estilo}"` : ''}><td>${nome}</td><td class="right" style="font-weight:600">${fmt(val)}</td>` +
-      `<td class="right">${pTeto}</td><td class="right">${pCons}</td><td style="font-size:12px;color:var(--text2)">${sit}</td></tr>`;
+      `<td class="right">${pTeto}</td><td style="font-size:12px;color:var(--text2)">${sit}</td></tr>`;
     tb.innerHTML =
-      linha('<strong>Teto da operação</strong>', teto, '100%', '—', 'terreno + construção', 'background:var(--surface2)') +
-      (TERRENO > 0 ? linha('Terreno', TERRENO, p1(TERRENO / teto * 100), '—', 'quitado na aquisição') : '') +
-      linha('<strong>Construção</strong>', VC, p1(VC / teto * 100), '100%', `executado ${p1(MED_PCT)} ≈ ${fmt(executado)} · gasto ${fmt(gasto)}`) +
-      linha('&nbsp;&nbsp;↳ CAIXA (medições)', BASE_OBRA, p1(BASE_OBRA / teto * 100), p1(BASE_OBRA / VC * 100),
-        `liberado ${fmt(liberado)} (${medicoesConfirmadas.length} medições) · a liberar ${fmt(BASE_OBRA - liberado)}`) +
-      (proprioObra > 0 ? linha('&nbsp;&nbsp;↳ Recurso próprio', proprioObra, p1(proprioObra / teto * 100), p1(proprioObra / VC * 100),
-        `previsto até aqui ${fmt(prevAteAqui)} · aplicado ${fmt(Math.max(0, aplicado))}`) : '');
+      (ORCAMENTO > 0 ? linha('<strong>Teto da operação</strong>', teto, '100%', 'informativo', 'background:var(--surface2)') : '') +
+      (TERRENO > 0 ? linha('Terreno', TERRENO, p1(TERRENO / teto * 100), 'quitado na aquisição') : '') +
+      linha('<strong>Base da obra (CAIXA)</strong>', base, p1(base / teto * 100),
+        `base dos cálculos · executado ${p1(MED_PCT)} = liberado ${fmt(liberado)} (${medicoesConfirmadas.length} medições) · a liberar ${fmt(base - liberado)}`) +
+      (contrapartida > 1 ? linha('Contrapartida própria', contrapartida, p1(contrapartida / teto * 100), 'fora da base · teto − terreno − base') : '');
   }
 
   const al = document.getElementById('rec-alerta');
   if (al) {
-    if (aplicado > proprioObra && proprioObra > 0) {
+    if (aplicado > 1) {
       al.className = 'alert alert-warn';
-      al.innerHTML = `⚠️ O recurso próprio já aplicado (<strong>${fmt(aplicado)}</strong>) passou o previsto para a construção inteira (<strong>${fmt(proprioObra)}</strong>), com ${p1(MED_PCT)} da obra executada. Isso indica <strong>custo acima do orçamento</strong> — ou compras de material antecipadas. Acompanhe na aba Projeção de custos.`;
-    } else if (aplicado > prevAteAqui + 1) {
-      al.className = 'alert alert-warn';
-      al.innerHTML = `Recurso próprio aplicado (<strong>${fmt(aplicado)}</strong>) acima do previsto até aqui (${fmt(prevAteAqui)}), mas ainda dentro do previsto para a obra inteira (${fmt(proprioObra)}).`;
+      al.innerHTML = `Gasto de <strong>${fmt(gasto)}</strong> contra <strong>${fmt(liberado)}</strong> liberados: <strong>${fmt(aplicado)}</strong> saíram de recurso próprio` +
+        (contrapartida > 1 ? ` (a contrapartida própria da operação é ${fmt(contrapartida)}${aplicado > contrapartida ? ' — já ultrapassada' : ''})` : '') +
+        '. Acompanhe os próximos meses na aba Projeção de custos.';
     } else {
       al.className = 'alert alert-ok';
-      al.innerHTML = `Recurso próprio aplicado (${fmt(Math.max(0, aplicado))}) dentro do previsto até aqui (${fmt(prevAteAqui)}).`;
+      al.innerHTML = `O liberado pela CAIXA (${fmt(liberado)}) cobre o gasto (${fmt(gasto)}).`;
     }
   }
 }
