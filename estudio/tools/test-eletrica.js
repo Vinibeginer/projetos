@@ -141,7 +141,9 @@ check('iluminação e tomadas dos andares atrás do disjuntor do andar (até 10 
   const comodo = (id) => E.PBY[id].amb.replace(/\s*\(.*\)\s*$/, '');
   const ambs = (c) => [...new Set(c.pts.filter((id) => !/int/.test(E.PBY[id].k)).map(comodo))];
   check('tomadas: um circuito por cômodo (nenhum circuito de tomadas junta dois cômodos)', E.CIRC.filter((c) => c.tipo === 'tug').every((c) => ambs(c).length === 1));
-  check('iluminação: um circuito a cada dois cômodos (as luzes externas juntas)', E.CIRC.filter((c) => c.tipo === 'il').every((c) => ambs(c).length <= 2 || ambs(c).every((a) => /Fachada|Quintal|Corredor/.test(a))), E.CIRC.filter((c) => c.tipo === 'il').map((c) => ambs(c).join('+')).join(' | '));
+  // o 1º pavimento mantém o circuito do projeto original: o closet virou escritório e o escritório virou closet (dez/2026)
+  const GRUPO_1 = ['Closet', 'Escritório', 'Quarto Master'];
+  check('iluminação: um circuito a cada dois cômodos (as luzes externas juntas; no 1º, closet + escritório + quarto master)', E.CIRC.filter((c) => c.tipo === 'il').every((c) => ambs(c).length <= 2 || ambs(c).every((a) => /Fachada|Quintal|Corredor/.test(a)) || ambs(c).every((a) => GRUPO_1.includes(a))), E.CIRC.filter((c) => c.tipo === 'il').map((c) => ambs(c).join('+')).join(' | '));
 }
 check('seletividade circuito → quadro → padrão em todos os pares (sobrecarga e curto)', E.SELET.every((x) => x.okSobre && x.okCurto));
 check('roteador no forro depois da 2ª janela da parede da garagem, com tomada', E.PBY['T-RT1'].y > 14220 && E.PBY['T-RT1'].z === E.FORRO.T && E.PBY['T-T-RT'].circ && E.TEL.cabos.some((c) => c.id === 'T-RT1'));

@@ -71,6 +71,7 @@
     desk: T('Escrivaninha', 'quarto', 1200, 600, 750, '#B89A74'),
     officeChair: T('Cadeira de escritório', 'quarto', 620, 620, 1000, '#2E2A26'),
     closetIsland: T('Ilha de closet', 'quarto', 1200, 600, 900, '#D9D2C5'),
+    armarioGesso: T('Armário de gesso (closet)', 'quarto', 2450, 600, 2850, '#D9D2C5'),
     // cozinha e serviço
     kitchenSink: T('Bancada com pia', 'cozinha', 2000, 600, 900, '#EDEAE4', FIX),
     counter: T('Balcão baixo', 'cozinha', 1000, 600, 900, '#EDEAE4'),
@@ -465,6 +466,45 @@
       g.box(Math.max(-hw, x0), y1 - t, Math.min(hw, x1), y1, g.D(c.mid));
     }
     g.box(-hw, -hd, hw, hd, g.O(null), 8);
+  }
+
+  /**
+   * Armário de gesso sob medida (closet): drywall em montantes de 48 (laterais e divisórias de 7,5 cm), módulos de
+   * ~0,80 m com folhas de MDF de 0,40 m. Em planta: cabideiros tracejados (acima do corte), prateleiras e gavetas
+   * em faixas de 0,45 m de fundo, folhas marcadas na frente.
+   */
+  function paintArmarioGesso(g) {
+    const { hw, hd, w, d, c } = g;
+    g.box(-hw, -hd, hw, hd, g.O(c.fill), 4);
+    const t = Math.min(75, w * 0.06);
+    const mods = armarioModulos(w, t);
+    const shelfD = d * 0.75; // 0,45 de 0,60
+    mods.forEach((m) => {
+      if (m.kind === 'curto' || m.kind === 'longo') {
+        const rodY = -hd + d * 0.5;
+        g.line(m.x0 + 40, rodY, m.x1 - 40, rodY, g.S(INK, LW_DET * 1.2, g.dash(6, 3)));
+        const step = clamp((m.x1 - m.x0) / 7, 50, 110);
+        for (let x = m.x0 + 60; x <= m.x1 - 60; x += step) g.line(x - d * 0.04, rodY - d * 0.3, x + d * 0.04, rodY + d * 0.3, g.S(c.deep, LW_DET * 0.9));
+      } else {
+        g.box(m.x0 + 15, -hd + 15, m.x1 - 15, -hd + shelfD, g.D(c.mid));
+        g.line(m.x0 + 15, -hd + shelfD * 0.5, m.x1 - 15, -hd + shelfD * 0.5, g.S(c.deep, LW_DET * 0.8));
+      }
+    });
+    // laterais e divisórias de gesso
+    [-hw, hw - t].concat(mods.slice(1).map((m) => m.x0 - t)).forEach((x0) => g.box(x0, -hd, x0 + t, hd, g.D(c.deep)));
+    // folhas de MDF de ~0,40 na frente
+    const leaves = Math.max(1, Math.round((w - 2 * t) / 400));
+    const lw = (w - 2 * t) / leaves, ft = clamp(d * 0.04, 14, 24);
+    for (let i = 0; i < leaves; i++) g.box(-hw + t + i * lw + 6, hd - ft, -hw + t + (i + 1) * lw - 6, hd, g.D(c.mid));
+    g.box(-hw, -hd, hw, hd, g.O(null), 4);
+  }
+  /** Módulos do armário de gesso: ~0,80 m entre divisórias de espessura t (mm); tipos em ciclo. */
+  function armarioModulos(w, t) {
+    const inner = w - 2 * t;
+    const n = clamp(Math.round(inner / (800 + t)), 1, 8);
+    const mw = (inner - (n - 1) * t) / n;
+    const kinds = n === 1 ? ['curto'] : ['curto', 'gavetas', 'longo', 'prateleiras'];
+    return Array.from({ length: n }, (_, i) => ({ x0: -w / 2 + t + i * (mw + t), x1: -w / 2 + t + i * (mw + t) + mw, kind: kinds[i % kinds.length] }));
   }
 
   function paintClosetIsland(g) {
@@ -942,6 +982,7 @@
     desk: paintDesk,
     officeChair: paintOfficeChair,
     closetIsland: paintClosetIsland,
+    armarioGesso: paintArmarioGesso,
     kitchenSink: paintKitchenSink,
     counter: paintCounter,
     stove: paintStove,
@@ -1087,11 +1128,13 @@
       ['bike', 3650, 14100, 0], // clear of the lower J9 (sill 0,80)
     ],
     f1: [
-      // Closets — wardrobes stop 0,60 m short of the walls with the J6 windows, leaving the glazing clear
-      ['wardrobe', 2725, 3300, 0, { w: 950 }],
-      ['wardrobe', 3675, 3300, 0, { w: 950 }],
-      ['wardrobe', 4913, 3300, 0, { w: 1225 }],
-      ['wardrobe', 6138, 3300, 0, { w: 1225 }],
+      // Closet (direita, dez/2026): armário de gesso na parede cega do fundo, parando 0,60 m antes da J6 (sol estraga
+      // tecido), com 1,00 m de circulação na frente
+      ['armarioGesso', 5525, 3300, 0, { w: 2450 }],
+      // Escritório (esquerda): mesa sob a janela J6, cadeira de frente para ela e estante na parede do fundo
+      ['desk', 1950, 4000, 270],
+      ['officeChair', 2480, 4000, 90],
+      ['bookshelf', 3500, 3175, 0, { w: 900 }],
       ['rug', 5900, 4100, 0, { w: 1400, d: 700 }],
       // Quarto Master
       ['rug', 5050, 6740, 90, { w: 2400, d: 1600 }],

@@ -106,13 +106,13 @@
     {id: "T-T18", fl: "T", k: "tug", amb: "Garagem", x: 4150, y: 12675, z: 300, va: 100, molhada: true, externa: false, desc: "TUG — Garagem"},
     {id: "T-T19", fl: "T", k: "tug", amb: "Garagem", x: 150, y: 14525, z: 300, va: 100, molhada: true, externa: false, desc: "TUG — Garagem"},
     {id: "T-T20", fl: "T", k: "tug", amb: "Garagem", x: 150, y: 12625, z: 300, va: 100, molhada: true, externa: false, desc: "TUG — Garagem"},
-    {id: "1-IL1", fl: "1", k: "il", tipo: "teto", amb: "Closet", x: 2900, y: 3800, z: 2850, va: 100, desc: "Ponto de luz no forro — Closet"},
-    {id: "1-S1", fl: "1", k: "int", amb: "Closet", x: 3050, y: 4600, z: 1100, liga: ["1-IL1"], desc: "Interruptor simples — Closet"},
-    {id: "1-T1", fl: "1", k: "tug", amb: "Closet", x: 3700, y: 3000, z: 300, va: 100, molhada: false, externa: false, desc: "TUG — Closet"},
-    {id: "1-T2", fl: "1", k: "tug", amb: "Closet", x: 2100, y: 4600, z: 300, va: 100, molhada: false, externa: false, desc: "TUG — Closet"},
+    {id: "1-IL1", fl: "1", k: "il", tipo: "teto", amb: "Escritório", x: 2900, y: 3800, z: 2850, va: 100, desc: "Ponto de luz no forro — Escritório"},
+    {id: "1-S1", fl: "1", k: "int", amb: "Escritório", x: 3050, y: 4600, z: 1100, liga: ["1-IL1"], desc: "Interruptor simples — Escritório"},
+    {id: "1-T1", fl: "1", k: "tug", amb: "Escritório", x: 3700, y: 3000, z: 300, va: 100, molhada: false, externa: false, desc: "TUG — Escritório"},
+    {id: "1-T2", fl: "1", k: "tug", amb: "Escritório", x: 2100, y: 4600, z: 300, va: 100, molhada: false, externa: false, desc: "TUG — Escritório"},
     {id: "1-IL2", fl: "1", k: "il", tipo: "teto", amb: "Closet", x: 5825, y: 3800, z: 2850, va: 100, desc: "Ponto de luz no forro — Closet"},
     {id: "1-S2", fl: "1", k: "int", amb: "Closet", x: 5325, y: 4600, z: 1100, liga: ["1-IL2"], desc: "Interruptor simples — Closet"},
-    {id: "1-T3", fl: "1", k: "tug", amb: "Closet", x: 6625, y: 3000, z: 300, va: 100, molhada: false, externa: false, desc: "TUG — Closet"},
+    {id: "1-T3", fl: "1", k: "tug", amb: "Closet", x: 7000, y: 3000, z: 300, va: 100, molhada: false, externa: false, desc: "TUG — Closet"},
     {id: "1-T4", fl: "1", k: "tug", amb: "Closet", x: 4300, y: 4275, z: 300, va: 100, molhada: false, externa: false, desc: "TUG — Closet"},
     {id: "1-IL3", fl: "1", k: "il", tipo: "teto", amb: "Quarto Master", x: 4284, y: 6675, z: 2850, va: 110, desc: "Ponto de luz no forro — Quarto Master"},
     {id: "1-IL4", fl: "1", k: "il", tipo: "teto", amb: "Quarto Master", x: 6216, y: 6675, z: 2850, va: 110, desc: "Ponto de luz no forro — Quarto Master"},
@@ -290,7 +290,7 @@
     // bancada da varanda gourmet, exclusivas, NBR 5410 9.5.3.2); o motor do portão vai com as tomadas da garagem
     const PARES_IL = {
       T: [['Cozinha', 'Desp.'], ['Suíte', 'Quarto'], ['Lav.', 'Garagem'], ['Sala', 'Escada'], ['Fachada', 'Quintal', 'Corredor lateral']],
-      1: [['Closet', 'Quarto Master'], ['Suíte', 'Banhº'], ['Circulação', 'Escada'], ['Quarto 1', 'Quarto 2'], ['Varanda']],
+      1: [['Closet', 'Escritório', 'Quarto Master'], ['Suíte', 'Banhº'], ['Circulação', 'Escada'], ['Quarto 1', 'Quarto 2'], ['Varanda']],
       2: [['Varanda coberta', 'Lav.'], ['Varanda descoberta']],
     };
     const comodo = (p) => p.amb.replace(/\s*\(.*\)\s*$/, ''); // "Garagem (portão)" → "Garagem"
