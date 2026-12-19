@@ -47,6 +47,7 @@
     desk: { w: 1200, d: 600, h: 750, color: '#B89A74' },
     officeChair: { w: 620, d: 620, h: 1000, color: '#2E2A26' },
     closetIsland: { w: 1200, d: 600, h: 900, color: '#D9D2C5' },
+    armarioGesso: { w: 2450, d: 600, h: 2850, color: '#D9D2C5' },
     kitchenSink: { w: 2000, d: 600, h: 900, color: '#EDEAE4', fixture: true },
     counter: { w: 1000, d: 600, h: 900, color: '#EDEAE4' },
     stove: { w: 760, d: 650, h: 900, color: '#C9CCCE' },
@@ -1381,6 +1382,79 @@
     K.box(K.mat('glass', '#DCEBEE'), [w - 2 * fw, 0.008, d - 2 * fw], [0, h - 0.01, 0], { part: 'glass' });
   }
 
+  /** Módulos do armário de gesso (m): ~0,80 entre divisórias de espessura t; tipos em ciclo (igual à planta). */
+  function armarioModulos(w, t) {
+    const inner = w - 2 * t;
+    const n = clamp(Math.round(inner / (0.8 + t)), 1, 8);
+    const mw = (inner - (n - 1) * t) / n;
+    const kinds = n === 1 ? ['curto'] : ['curto', 'gavetas', 'longo', 'prateleiras'];
+    return Array.from({ length: n }, (_, i) => ({ x0: -w / 2 + t + i * (mw + t), w: mw, kind: kinds[i % kinds.length] }));
+  }
+
+  /**
+   * Armário de gesso do closet, sob medida até o forro: drywall ST 12,5 em montantes de 48 (laterais e divisórias de
+   * 7,5 cm), fundo de 0,60 e módulos de ~0,80. Cabideiro curto em 2 níveis (1,00 e 1,90), cabideiro longo com topo a
+   * 1,90 e vão livre de 1,20, prateleiras a cada 0,30 com 0,45 de fundo, gavetas de ~0,20 e nicho sazonal de 2,10 até
+   * o forro, fechado por folhas de MDF de 0,40, com fita de LED embaixo dele. As folhas de baixo ficam de fora do 3D
+   * para mostrar o interior. Alturas escalam com h/2,85 e o fundo com d/0,60.
+   */
+  function buildArmarioGesso(K) {
+    const { w, d, h } = K;
+    const sy = h / 2.85, sz = d / 0.6, Y = (m) => m * sy;
+    const gesso = K.mat('lacquer', K.color);
+    const mdf = K.mat('lacquer', tone(K.color, 0.45));
+    const shelfMat = K.mat('wood', '#C8B79E');
+    const rod = K.mat('chrome', C.chrome);
+    const t = Math.min(0.075, w * 0.06);
+    const back = -d / 2, shelfD = 0.45 * sz, panelT = Math.min(0.0125, d * 0.03);
+    const yNicho = Y(2.1), tampoT = 0.025 * sy;
+    // fundo, laterais, rodapé e piso do nicho (drywall)
+    K.box(gesso, [w, h, panelT], [0, 0, back + panelT / 2]);
+    for (const s of [-1, 1]) K.box(gesso, [t, h, d], [s * (w / 2 - t / 2), 0, 0], { part: 'lateral' });
+    K.box(gesso, [w - 2 * t, Y(0.08), d * 0.9], [0, 0, -d * 0.05]);
+    K.box(gesso, [w - 2 * t, tampoT, d], [0, yNicho, 0], { part: 'nicho' });
+    // fita de LED sob o nicho, na frente, iluminando os módulos
+    K.box(K.mat('light', '#FFF1D6'), [w - 2 * t - 0.04, 0.008, 0.02], [0, yNicho - 0.008, d / 2 - 0.05], { part: 'led' });
+    // folhas de MDF de ~0,40 do nicho sazonal
+    const inner = w - 2 * t, nf = Math.max(1, Math.round(inner / 0.4)), fw = inner / nf;
+    for (let i = 0; i < nf; i++) {
+      K.box(mdf, [fw - 2 * FRONT_GAP, h - yNicho - tampoT - 2 * FRONT_GAP, FRONT_T], [-w / 2 + t + (i + 0.5) * fw, yNicho + tampoT + FRONT_GAP, d / 2 - FRONT_T / 2], { part: 'folha' });
+    }
+    // módulos
+    const mods = armarioModulos(w, t);
+    mods.slice(1).forEach((m) => K.box(gesso, [t, yNicho - Y(0.08), d], [m.x0 - t / 2, Y(0.08), 0], { part: 'divisoria' }));
+    const zHang = back + 0.3 * sz, roupa = (x0, mw, yTop, len) => {
+      const n = Math.max(1, Math.round(mw / 0.14));
+      for (let i = 0; i < n; i++) {
+        const cw = mw / n - 0.01;
+        K.box(K.mat('fabric', pick(K.rng, PILLOW_COLORS.concat(BOOK_COLORS))), [cw, len * (0.8 + K.rng() * 0.2), 0.44 * sz], [x0 + (i + 0.5) * (mw / n), yTop - len, zHang], { part: 'roupa' });
+      }
+    };
+    const barra = (m, y) => K.box(rod, [m.w - 0.01, 0.02 * sy, 0.02 * sz], [m.x0 + m.w / 2, y, zHang], { part: 'cabideiro' });
+    const prateleira = (m, y) => K.box(shelfMat, [m.w, 0.018 * sy, shelfD], [m.x0 + m.w / 2, y, back + shelfD / 2], { part: 'prateleira' });
+    mods.forEach((m) => {
+      const xc = m.x0 + m.w / 2;
+      if (m.kind === 'curto') {
+        // cabideiro curto em 2 níveis: 1,00 e 1,90
+        for (const yr of [1.0, 1.9]) { barra(m, Y(yr)); roupa(m.x0 + 0.01, m.w - 0.02, Y(yr) - 0.04 * sy, 0.82 * sy); }
+      } else if (m.kind === 'longo') {
+        // cabideiro longo: topo a 1,90 e vão livre de 1,20 embaixo dele; sapateira baixa
+        barra(m, Y(1.9));
+        roupa(m.x0 + 0.01, m.w - 0.02, Y(1.86), 1.2 * sy);
+        prateleira(m, Y(0.3));
+      } else {
+        // gavetas de ~0,20 (de 0,10 a 0,90) e prateleiras a cada 0,30 acima (só prateleiras no tipo 'prateleiras')
+        const y0 = m.kind === 'gavetas' ? 0.9 : 0.08;
+        if (m.kind === 'gavetas') {
+          const cells = gridCells(m.x0, m.x0 + m.w, Y(0.1), Y(0.9), 1, 4, 'drawer');
+          drawFronts(K, cells, d / 2 - FRONT_T - 0.01, mdf, { handle: 'bar', handleMat: K.mat('metal', C.blackMetal) });
+          K.box(gesso, [m.w, Y(0.82), d * 0.85], [xc, Y(0.08), -d * 0.07]);
+        }
+        for (let y = y0 + 0.3; y < 2.1 - 0.05; y += 0.3) prateleira(m, Y(y));
+      }
+    });
+  }
+
   // ================================================================== KITCHEN & SERVICE
   /** Base-cabinet fronts: first unit a drawer stack, the rest paired doors. */
   function baseCells(x0, x1, y0, y1) {
@@ -2190,6 +2264,7 @@
     desk: buildDesk,
     officeChair: buildOfficeChair,
     closetIsland: buildClosetIsland,
+    armarioGesso: buildArmarioGesso,
     kitchenSink: (K) => buildBaseRun(K, { sink: true }),
     counter: (K) => buildBaseRun(K, { sink: false }),
     stove: buildStove,

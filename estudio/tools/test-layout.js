@@ -50,7 +50,7 @@ const DINING_SIDES = { dining4: ['y'], dining6: ['y'], dining8: ['y', 'x'], roun
 const FRONT_ACCESS = {
   wardrobe: 600, dresser: 550, bookshelf: 450, shelves: 450, sideboard: 450, tvUnit: 0,
   kitchenSink: 600, counter: 600, stove: 700, fridge: 700, washer: 600, tanque: 600, bbq: 700,
-  toilet: 450, basin: 500,
+  toilet: 450, basin: 500, armarioGesso: 800,
 };
 
 // ------------------------------------------------------------------ geometry helpers

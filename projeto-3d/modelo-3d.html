@@ -135,7 +135,7 @@ td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowr
         <div class="eyebrow">Como o modelo foi feito</div>
         <ul class="notes">
           <li>Medidas tiradas das cotas do projeto aprovado (processo 56954/2024, aprovado em 05/12/2024).</li>
-          <li>Níveis: térreo 0,36 · 1º pav. 3,24 · 2º pav. 6,12 · laje de cobertura 9,00 m. Pé-direito 2,78 m e laje de 10 cm.</li>
+          <li>Níveis as built: térreo 0,36 · 1º pav. 3,24 · 2º pav. 6,70 · laje de cobertura 10,16 m. Piso a piso de 2,88 m no térreo e de 3,46 m no 1º e no 2º; laje de 10 cm.</li>
           <li>Largura, altura e peitoril das portas e janelas vêm da tabela de esquadrias. A posição de cada uma ao longo da parede foi medida no desenho, com precisão de cerca de 5 a 10 cm.</li>
           <li>As portas de abrir aparecem abertas para dar para ver dentro dos cômodos.</li>
           <li>Fachada simplificada: sem venezianas, pedra moledo, arandelas e frisos.</li>
@@ -160,8 +160,9 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 // Coordenadas em metros no lote: x = da divisa esquerda (olhando da rua) para a direita, 0 a 9,00;
 // z = do alinhamento da rua para o fundo, 0 a 20,00. Alturas relativas à calçada (0,00).
 const LOT_W = 9.00, LOT_D = 20.00;
-const LV = [0.36, 3.24, 6.12];          // nível de piso de cada pavimento
-const FLOOR_H = 2.88, ROOF = 9.00, CUT = 1.30, EXPLODE_GAP = 3.2;
+const LV = [0.36, 3.24, 6.70];          // nível de piso de cada pavimento (as built: 1º e 2º com 3,46 de piso a piso)
+const FH = [2.88, 3.46, 3.46];          // altura de piso a piso de cada pavimento (paredes)
+const ROOF = 10.16, CUT = 1.30, EXPLODE_GAP = 3.2;
 
 const TYPES = {
   social:  { nome:'Sala e circulação',  cor:'#e8d7ba' },
@@ -188,8 +189,8 @@ const ROOMS = [
   [1,'Banheiro',3.65,'molhado',[[1.65,3.00,9.65,12.35]]],
   [1,'Suíte',3.71,'molhado',[[1.65,3.00,12.50,15.25]]],
   [1,'Quarto Master',16.17,'intimo',[[3.15,7.35,11.40,15.25]]],
-  [1,'Closet (esq.)',4.00,'intimo',[[1.65,4.15,15.40,17.00]]],
-  [1,'Closet (dir.)',4.88,'intimo',[[4.30,7.35,15.40,17.00]]],
+  [1,'Escritório',4.00,'intimo',[[1.65,4.15,15.40,17.00]]],  // dez/2026: era o closet (J6 a oeste)
+  [1,'Closet',4.88,'intimo',[[4.30,7.35,15.40,17.00]]],      // dez/2026: era o escritório (J6 a leste)
   [2,'Varanda descoberta',37.85,'descob',[[0.15,8.85,5.15,9.50]]],
   [2,'Lavabo',2.16,'molhado',[[1.65,3.00,9.65,11.25]]],
   [2,'Varanda coberta',null,'varanda',[[1.65,7.35,11.40,17.00],[3.15,6.20,9.65,11.25]]],
@@ -327,7 +328,7 @@ function renderSel(r){
         <dt>Área construída total</dt><dd>227,00 m²</dd>
         <dt>Varanda descoberta</dt><dd>37,85 m²</dd>
         <dt>Taxa de ocupação</dt><dd>49,44%</dd>
-        <dt>Altura até a laje de cobertura</dt><dd>9,00 m</dd>
+        <dt>Altura até a laje de cobertura</dt><dd>10,16 m</dd>
         <dt>Portas / janelas</dt><dd>22 / 18</dd>
       </dl>
       <p class="sub" style="margin:10px 0 0">Toque num cômodo no modelo ou na lista para ver as medidas.</p>`;
@@ -453,7 +454,7 @@ LV.forEach((L,fi)=>{
   }
   const ops = OPEN[fi].map(([code,o,line,start])=>({code,o,line,a:start,b:start+ESQ[code].w,...ESQ[code]}));
   for(const w of WALLS[fi]){
-    const [x0,x1,z0,z1,hw] = w, H = hw ?? FLOOR_H;
+    const [x0,x1,z0,z1,hw] = w, H = hw ?? FH[fi];
     const o = (x1-x0)>=(z1-z0) ? 'h':'v';
     const [s0,s1] = o==='h'?[x0,x1]:[z0,z1];
     const mine = ops.filter(p=>p.o===o && Math.abs(p.line-(o==='h'?z0:x0))<1e-6 && p.a>=s0-1e-6 && p.b<=s1+1e-6).sort((p,q)=>p.a-q.a);
@@ -493,9 +494,9 @@ LV.forEach((L,fi)=>{
     if(p.t==='balcao'){ frame(); leaf(p.a,1,p.w/2,M.glass); leaf(p.b,-1,p.w/2,M.glass); }
   }
 
-  // escada em U entre este pavimento e o de cima (16 espelhos de 18 cm, pisos de 27 cm)
+  // escada em U entre este pavimento e o de cima (16 espelhos — 18 cm no térreo, 21,6 cm no 1º —, pisos de 27 cm)
   if(fi<2){
-    const r=0.18, tr=0.27;
+    const r=FH[fi]/16, tr=0.27;
     for(let k=1;k<=7;k++){ const x=6.20+(k-1)*tr; B(x,x+tr,L+k*r-0.16,L+k*r,9.65,10.45,M.step); }
     B(8.09,8.85,L+8*r-0.16,L+8*r,9.65,11.25,M.step);                              // patamar
     for(let k=9;k<=15;k++){ const x=8.09-(k-8)*tr; B(x,x+tr,L+k*r-0.16,L+k*r,10.45,11.25,M.step); }
@@ -507,7 +508,7 @@ LV.forEach((L,fi)=>{
   if(fi===1) railRun(0.15,8.85,3.875,L+0.30,0.90);   // varanda: mureta 0,30 + guarda-corpo 0,90
   if(fi===2) railRun(0.15,8.85,5.075,L+0.20,0.80);   // varanda descoberta
 
-  // cobertura (laje a 9,00, platibanda 0,90, caixa d'água) e telhadinho sobre a varanda do 1º
+  // cobertura (laje a 10,16, platibanda 0,90, caixa d'água) e telhadinho sobre a varanda do 1º
   const roof = new THREE.Group(); g.add(roof);
   if(fi===2){
     const RB=(a,b,y0,y1,c,d,m)=>box(a,b,y0,y1,c,d,m,roof);

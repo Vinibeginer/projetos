@@ -189,8 +189,8 @@
     S('r0_lav', 'f0', 'Lav.', 2325, 9550, 'ceramica', 2.16),
     S('r0_sala', 'f0', 'Sala', 6500, 12200, 'porcelanato', 29.6),
     S('r0_garagem', 'f0', 'Garagem', 2150, 12750, 'concreto', 18.0),
-    S('r1_closetE', 'f1', 'Closet', 2900, 3800, 'madeira', 4.0),
-    S('r1_closetD', 'f1', 'Closet', 5800, 3800, 'madeira', 4.88),
+    S('r1_closetE', 'f1', 'Escritório', 2900, 3800, 'madeira', 4.0), // dez/2026: o closet de 4,00 m² (J6 a oeste) vira escritório
+    S('r1_closetD', 'f1', 'Closet', 5800, 3800, 'madeira', 4.88), // e o escritório de 4,88 m² (J6 a leste) vira o closet
     S('r1_master', 'f1', 'Quarto Master', 5250, 6700, 'madeira', 16.17),
     S('r1_suite', 'f1', 'Suíte', 2325, 6100, 'ceramica', 3.71),
     S('r1_banho', 'f1', 'Banhº', 2325, 9000, 'ceramica', 3.65),
