@@ -468,6 +468,7 @@
        "closetIsland",
        "armarioGesso",
        "armarioClosetP1",
+       "armarioClosetP1B",
        "armarioClosetP2",
        "armarioClosetP3",
        "kitchenSink",

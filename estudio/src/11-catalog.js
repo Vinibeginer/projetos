@@ -74,6 +74,7 @@
     armarioGesso: T('Armário de gesso (closet)', 'quarto', 2450, 600, 3000, '#D9D2C5'),
     // closet da obra (croquis de dez/2026): uma peça por parede, vista de frente em DD.furniture3d.ARMARIOS_CLOSET
     armarioClosetP1: T('Armário de gesso do closet — parede 1 (frente)', 'quarto', 3050, 550, 3000, '#D9D2C5'),
+    armarioClosetP1B: T('Armário de gesso do closet — parede 1, opção B (cabideiro)', 'quarto', 3050, 550, 3000, '#D9D2C5'),
     armarioClosetP2: T('Armário de gesso do closet — parede 2 (fundo)', 'quarto', 700, 350, 3000, '#D9D2C5'),
     armarioClosetP3: T('Armário de gesso do closet — parede 3 (entrada)', 'quarto', 2200, 350, 3000, '#D9D2C5'),
     // cozinha e serviço
@@ -1013,6 +1014,7 @@
     closetIsland: paintClosetIsland,
     armarioGesso: paintArmarioGesso,
     armarioClosetP1: paintArmarioCloset('armarioClosetP1'),
+    armarioClosetP1B: paintArmarioCloset('armarioClosetP1B'),
     armarioClosetP2: paintArmarioCloset('armarioClosetP2'),
     armarioClosetP3: paintArmarioCloset('armarioClosetP3'),
     kitchenSink: paintKitchenSink,
@@ -1306,7 +1308,15 @@
     return out;
   }
 
+  // opções de um mesmo móvel, trocadas no painel do item (mesma posição e medidas): [tipo, rótulo, descrição]
+  const VARIANTES = [
+    [
+      ['armarioClosetP1', 'Opção A', 'Como no croqui: 4 nichos de 0,60 nos módulos do meio; cabideiro só no módulo da direita (0,76 m)'],
+      ['armarioClosetP1B', 'Opção B', 'Cabideiro de 1,20 nos dois módulos do meio (camisas e blazers): 2,29 m de cabideiro'],
+    ],
+  ];
   DD.catalog = {
+    VARIANTES,
     categories: CATEGORIES,
     types: TYPES,
     draw2d,
