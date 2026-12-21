@@ -55,9 +55,9 @@
     f1: { x: 5850, y: 9250, dir: { x: -1, y: 0 } }, // top of the stair, looking along the Circulação
     f2: { x: 4400, y: 9950, dir: { x: 0, y: -1 } }, // arrival of the stair, looking across the área gourmet
   };
-  const SLAB = 100; // mm, upper-floor slab under the finished floor
+  const SLAB = 130; // mm, upper-floor slab under the finished floor (laje de 13 cm, decisão de 21/12/2026)
   const BASE_SLAB = 40; // mm, ground-floor base under the finished floor
-  const ROOF_T = 120; // mm
+  const ROOF_T = 130; // mm (laje de cobertura de 13 cm)
   const PARAPET_H = 1000; // mm above the roof slab (platibanda, corte transversal)
   const RAILING_MURETA = 300; // mm, default solid base of a railing (wall.mureta overrides)
   // Stair build-up (mm): stone tread + concrete tread body, inclined flight slab.
