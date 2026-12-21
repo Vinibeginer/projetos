@@ -116,10 +116,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-vi
 .av.erro { border-left-color: var(--danger); }
 .av.alerta { border-left-color: var(--warn); }
 .av small { display: block; font: 500 10.5px/1.2 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+details.chat { border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 10px; background: var(--field); font-size: 12.5px; }
+details.chat summary { cursor: pointer; font-weight: 600; }
+details.chat > * + * { margin-top: 8px; }
+details.chat p { margin: 6px 0 0; color: var(--muted); }
+details.chat .btn-sm { min-height: 36px; }
+textarea.pedido { font: 11px/1.3 var(--font-mono); }
 details.como { margin-top: 10px; font-size: 13px; color: var(--muted); }
 details.como summary { cursor: pointer; color: var(--text); }
 code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
 @media (max-width: 860px) { .conf { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 22px; } }
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4}.chk input{margin-top:3px;width:16px;height:16px;flex:none}
 </style>
 </head>
 <body>
@@ -153,6 +160,7 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
       <label class="f">Espessura das paredes sem cota (cm)<input type="number" id="espessura" value="15" min="5" max="60" step="1"></label>
       <label class="f">Medida de referência (opcional)<input type="text" id="referencia" placeholder="Ex.: a frente do lote tem 10,00 m" maxlength="200"></label>
     </div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="mobiliar" checked> Mobiliar os ambientes automaticamente (cama no quarto, sofá e TV na sala, pia e fogão na cozinha…), no padrão do estúdio</label>
     <label class="f" style="margin-top:12px">Observações para a leitura (opcional)<textarea id="obs" maxlength="1200" placeholder="Ex.: as paredes externas têm 20 cm; a garagem é aberta para a rua; a escada é em U."></textarea></label>
 
     <h3>Pavimentos</h3>
@@ -166,11 +174,12 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
       <label class="btn" title="Leitura (.json) feita no chat com o Claude ou projeto exportado do estúdio">Importar leitura (.json)<input type="file" id="imp" accept="application/json,.json" hidden></label>
     </div>
     <div id="erro-geral" class="alert" style="margin-top:12px" hidden></div>
-    <p class="sub" id="claude-nota" style="margin:10px 0 0">A leitura com o seu Claude funciona quando este app é aberto pelo link do claude.ai (com a sua conta Claude). Aqui, importe uma leitura feita no chat.</p>
+    <p class="sub" id="claude-nota" style="margin:10px 0 0">Em cada pavimento, abra “Ler com ChatGPT, Gemini ou Claude (grátis)”: copie o pedido, cole num chat de IA com a imagem da planta e traga a resposta de volta.</p>
     <details class="como">
       <summary>Como funciona</summary>
-      <p><b>Com o seu Claude:</b> cada pavimento vai para o Claude da conta de quem está usando o app (o plano de cada pessoa, sem chave de API e sem custo para o dono do app). Na primeira leitura o claude.ai pede permissão para o app usar o seu Claude e enviar a imagem. Leva de meio minuto a uns dois minutos por pavimento; o resultado pode variar de uma leitura para outra.</p>
-      <p><b>Pelo chat:</b> Mande a imagem da planta no chat com o Claude, peça a leitura no formato <code>leitura-planta/1</code> e importe o arquivo .json aqui. A página junta os encontros das paredes, empilha os pavimentos pelo pé-direito, confere as áreas e abre o projeto no estúdio. Nada aqui usa serviço pago.</p>
+      <p><b>Com o seu Claude</b> (no app do claude.ai): cada pavimento vai para o Claude da conta de quem está usando, no plano da própria pessoa, sem chave de API e sem custo para o dono do app. Na primeira leitura o claude.ai pede permissão para o app usar o seu Claude e enviar a imagem. Leva de meio minuto a uns dois minutos por pavimento.</p>
+      <p><b>Com qualquer chat de IA</b> (ChatGPT, Gemini, Claude, inclusive nas contas gratuitas): o app monta o pedido completo (regras e formato da resposta); você cola no chat junto com a imagem e cola a resposta aqui. Nada passa por servidor.</p>
+      <p>Depois a página junta os encontros das paredes, empilha os pavimentos pelo pé-direito, confere as áreas e abre o projeto no estúdio. O resultado pode variar de uma leitura para outra e de uma IA para outra: confira na tela de conferência e corrija no estúdio, com o desenho por baixo.</p>
     </details>
   </section>
 
@@ -206,6 +215,7 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
 <script src="./src/01-core.js"></script>
 <script src="./planta-ia.js"></script>
 <script src="./planta-leitura.js"></script>
+<script src="./planta-mobilia.js"></script>
 <script type="module">
 const P = window.PlantaIA, DD = window.DD, PL = window.PlantaLeitura;
 // no Artifact do claude.ai o estúdio é o arquivo estudio.html (window.PLANTA_ESTUDIO); no site, index.html
@@ -269,11 +279,14 @@ async function escolheArquivo(pv, file) {
     if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
       pv.pdf = { doc: await carregaPdf(file), pagina: 1, nome: file.name };
       pv.imagem = await paginaPdf(pv.pdf.doc, 1);
+      pv.orig = null; // PDF: no chat vai a imagem da página baixada daqui (mesmos pixels)
     } else {
       pv.pdf = null;
       const bmp = await createImageBitmap(file);
       pv.imagem = await preparaDe(bmp, bmp.width, bmp.height);
+      pv.orig = { w: bmp.width, h: bmp.height }; // no chat vai o arquivo original
     }
+    pv.colado = '';
     pv.nomeArquivo = file.name;
     pv.status = null;
     pv.leitura = null;
@@ -315,11 +328,13 @@ function desenhaPavs() {
         pv.pdf.pagina = +e.target.value;
         pv.imagem = await paginaPdf(pv.pdf.doc, pv.pdf.pagina);
         pv.leitura = null;
+        pv.colado = '';
         desenhaPavs();
       } });
       for (let n = 1; n <= pv.pdf.doc.numPages; n++) sel.appendChild(el('option', { value: n, text: 'Página ' + n, selected: n === pv.pdf.pagina }));
       kids.push(el('label', { class: 'f' }, ['Página do PDF', sel]));
     }
+    if (pv.imagem && !pv.leitura && !(pv.status && pv.status.tipo === 'lendo')) kids.push(painelChat(pv));
     kids.push(el('label', { class: 'f' }, ['Pé-direito (m)', el('input', { type: 'number', min: '2', max: '6', step: '0.01', value: pv.peDireito.toFixed(2), oninput: (e) => (pv.peDireito = parseFloat(e.target.value) || 2.8) })]));
     if (pv.status) {
       const st = el('div', { class: 'status ' + (pv.status.tipo || '') }, [pv.status.texto]);
@@ -336,6 +351,60 @@ function dicas() {
   return { unidade: $('#unidade').value || null, espessura: esp > 0 ? Math.round(esp * 10) : null, referencia: $('#referencia').value || null, observacoes: $('#obs').value || null };
 }
 
+// ------------------------------------------------------------------ leitura em qualquer chat de IA (copiar o pedido, colar a resposta)
+// Funciona com a conta de cada pessoa no ChatGPT, Gemini ou Claude (inclusive gratuitas): nada passa por servidor.
+const CHATS = [['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app'], ['Claude', 'https://claude.ai/new']];
+const dimsDoChat = (pv) => pv.orig || { w: pv.imagem.w, h: pv.imagem.h };
+async function copia(texto, botao) {
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(texto);
+    ok = true;
+  } catch (e) { ok = false; }
+  const antes = botao.textContent;
+  botao.textContent = ok ? 'Pedido copiado ✓' : 'Não deu para copiar: selecione o texto abaixo';
+  setTimeout(() => (botao.textContent = antes), 2500);
+  return ok;
+}
+function painelChat(pv) {
+  const d = dimsDoChat(pv);
+  const texto = () => PL.textoCompleto(pv.nome, d.w, d.h, dicas());
+  const caixaPedido = el('textarea', { class: 'pedido', readonly: true, rows: '3', 'aria-label': 'Pedido para a IA', hidden: true });
+  const btCopiar = el('button', { type: 'button', class: 'btn btn-sm btn-primary', text: '1. Copiar o pedido', onclick: async (e) => {
+    const t = texto();
+    if (!(await copia(t, e.currentTarget))) { caixaPedido.value = t; caixaPedido.hidden = false; caixaPedido.select(); }
+  } });
+  const resp = el('textarea', { rows: '4', placeholder: 'Cole aqui a resposta inteira da IA (o JSON)', 'aria-label': 'Resposta da IA para ' + pv.nome, oninput: (e) => (pv.colado = e.target.value) });
+  resp.value = pv.colado || '';
+  const kids = [
+    el('summary', { text: 'Ler com ChatGPT, Gemini ou Claude (grátis)' }),
+    el('p', { text: 'Copie o pedido, abra um chat de IA, anexe ' + (pv.pdf ? 'a imagem desta página (baixe abaixo)' : 'o mesmo arquivo desta planta') + ', cole o pedido e envie. Depois copie a resposta inteira e cole aqui.' }),
+    el('div', { class: 'row' }, [btCopiar].concat(CHATS.map(([n, u]) => el('a', { class: 'btn btn-sm', href: u, target: '_blank', rel: 'noopener', text: 'Abrir ' + n })))),
+    caixaPedido,
+  ];
+  if (pv.pdf) kids.push(el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn btn-sm', text: 'Baixar a imagem desta página', onclick: () => DD.persist.downloadBlob(pv.imagem.blob, (pv.nome || 'pavimento') + '.jpg') })]));
+  kids.push(resp, el('div', { class: 'row' }, [el('button', { type: 'button', class: 'btn btn-sm btn-primary', text: '2. Usar a resposta', onclick: () => usaResposta(pv, resp.value) })]));
+  return el('details', { class: 'chat', open: S.pavs.length === 1 && !SAMPLE }, kids);
+}
+function usaResposta(pv, texto) {
+  const n = PL.normaliza(PL.extraiJSON(texto));
+  if (!n.leitura || !n.leitura.paredes.length) {
+    pv.status = { tipo: 'erro', texto: 'Não achei a leitura na resposta: ' + (n.problemas.join(' ') || 'cole a resposta inteira, com o JSON.') };
+    return desenhaPavs();
+  }
+  // a IA do chat marcou a calibração nos pixels do arquivo que recebeu: passa para os pixels da imagem daqui
+  const d = dimsDoChat(pv), c = n.leitura.calibracao;
+  if (c && (d.w !== pv.imagem.w || d.h !== pv.imagem.h)) {
+    const kx = pv.imagem.w / d.w, ky = pv.imagem.h / d.h;
+    ['a', 'b'].forEach((q) => c[q] && typeof c[q].px_x === 'number' && ((c[q].px_x *= kx), (c[q].px_y *= ky)));
+  }
+  pv.leitura = n.leitura;
+  pv.status = null;
+  mostraErro(null);
+  desenhaPavs();
+  if (S.pavs.every((p) => p.leitura)) monta();
+}
+
 // ------------------------------------------------------------------ leitura com o Claude de quem usa (Artifact do claude.ai)
 // claude.use('sample') só existe dentro do claude.ai; a chamada usa a conta e o plano de quem está vendo o app.
 let SAMPLE = null;
@@ -348,7 +417,8 @@ let SAMPLE = null;
     if (!lim || !lim.images) return;
     SAMPLE = s;
     $('#btn-claude').hidden = false;
-    $('#claude-nota').textContent = 'A leitura usa o Claude da sua conta (o seu plano). Na primeira vez o claude.ai pede permissão para o app usar o seu Claude e enviar as imagens.';
+    $('#claude-nota').textContent = 'A leitura usa o Claude da sua conta (o seu plano). Na primeira vez o claude.ai pede permissão para o app usar o seu Claude e enviar as imagens. Também dá para ler por outro chat de IA, em cada pavimento.';
+    desenhaPavs();
   } catch (e) { /* fora do claude.ai: só a importação */ }
 })();
 const ERRO_CLAUDE = {
@@ -422,6 +492,12 @@ async function lerComClaude() {
 function monta() {
   const leituras = S.pavs.map((pv) => ({ leitura: pv.leitura, nome: pv.nome, peDireito: Math.round(pv.peDireito * 1000), imagem: pv.imagem ? { w: pv.imagem.w, h: pv.imagem.h } : null }));
   const r = P.paraDoc(leituras, { nome: $('#nome').value || 'Projeto da imagem', espessura: dicas().espessura });
+  if ($('#mobiliar').checked && window.PlantaMobilia) {
+    const m = window.PlantaMobilia.mobiliar(r.doc, DD);
+    r.doc = m.doc;
+    r.resumo.moveis = m.doc.furniture.length;
+    if (m.colocados) r.avisos.push({ nivel: 'nota', pav: null, texto: 'Mobília automática: ' + m.colocados + ' móveis em ' + m.ambientes.length + ' ambientes, escolhidos pelo nome de cada um. No estúdio dá para mover, trocar ou apagar.' });
+  }
   r.avisos = r.avisos.concat(P.conferir(r.doc, DD));
   S.resultado = r;
   S.vista = 0;
@@ -501,6 +577,20 @@ function desenhaVista() {
       ctx.strokeStyle = '#e0703f';
       ctx.lineWidth = Math.max(3, (w.thick / 1000) * kpx * 0.8);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+    (doc.furniture || []).filter((m) => m.floor === f.id).forEach((m) => {
+      const c = toPx({ x: m.x, y: m.y });
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate((m.rot * Math.PI) / 180);
+      const w = (m.w / 1000) * kpx, d = (m.d / 1000) * kpx;
+      ctx.fillStyle = m.type === 'rug' ? 'rgba(160,140,110,.18)' : 'rgba(255,253,249,.9)';
+      ctx.strokeStyle = '#6e655a';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-w / 2, -d / 2, w, d);
+      ctx.strokeRect(-w / 2, -d / 2, w, d);
+      if (m.type !== 'rug') { ctx.fillStyle = '#6e655a'; ctx.fillRect(-w / 2, -d / 2, w, Math.max(1.5, d * 0.08)); } // costas
+      ctx.restore();
     });
     doc.stairs.filter((s) => s.floor === f.id).forEach((s) => {
       const a = toPx({ x: s.x, y: s.y }), b = toPx({ x: s.x + s.length, y: s.y + s.width });

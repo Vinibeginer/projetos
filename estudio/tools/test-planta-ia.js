@@ -178,5 +178,86 @@ const hr = P.tamanhoParaIA(4000, 3000);
 ok('alta resolução cabe nos limites', Math.max(...hr) <= 2576 && Math.ceil(hr[0] / 28) * Math.ceil(hr[1] / 28) <= 4784, hr.join('×'));
 ok('imagem pequena não muda', P.tamanhoParaIA(800, 600).join('×') === '800×600');
 
+// ------------------------------------------------------------------ mobília automática (planta-mobilia.js)
+{
+  const M = require('../planta-mobilia.js');
+  ok('mobília automática = catálogo (medidas)', Object.keys(M.MEDIDAS).every((k) => {
+    const t = DD.catalog.types[k];
+    return t && t.w === M.MEDIDAS[k][0] && t.d === M.MEDIDAS[k][1] && t.h === M.MEDIDAS[k][2];
+  }));
+  ok('tipo de ambiente pelo nome', M.tipoDeAmbiente('Quarto Master') === 'quartoCasal' && M.tipoDeAmbiente('Dormitório 2') === 'quarto' &&
+    M.tipoDeAmbiente('Sala de estar') === 'sala' && M.tipoDeAmbiente('Copa/Cozinha') === 'cozinha' && M.tipoDeAmbiente('W.C.') === null &&
+    M.tipoDeAmbiente('WC') === 'banheiro' && M.tipoDeAmbiente('Suíte', false, 3.7) === 'banheiro' && M.tipoDeAmbiente('Suíte', false, 14) === 'quarto' &&
+    M.tipoDeAmbiente('Lav.') === 'lavabo' && M.tipoDeAmbiente('Área de serviço') === 'servico' && M.tipoDeAmbiente('Circulação') === null &&
+    M.tipoDeAmbiente('Garagem') === 'garagem' && M.tipoDeAmbiente('Varanda gourmet') === 'gourmet');
+  const L = [{ x: 0, y: 0 }, { x: 5000, y: 0 }, { x: 5000, y: 2000 }, { x: 2000, y: 2000 }, { x: 2000, y: 4000 }, { x: 0, y: 4000 }];
+  ok('maior retângulo de um ambiente em L', JSON.stringify(M.maiorRetangulo(L)) === JSON.stringify({ x0: 0, y0: 0, x1: 5000, y1: 2000 }));
+
+  const caixa = (m) => {
+    const g = m.rot === 90 || m.rot === 270, w = g ? m.d : m.w, d = g ? m.w : m.d;
+    return { x0: m.x - w / 2, x1: m.x + w / 2, y0: m.y - d / 2, y1: m.y + d / 2 };
+  };
+  const cruza = (a, b, t) => a.x0 < b.x1 - t && b.x0 < a.x1 - t && a.y0 < b.y1 - t && b.y0 < a.y1 - t;
+  const giros = (doc, fid) => {
+    const out = [];
+    doc.openings.forEach((o) => {
+      const w = doc.walls.find((x) => x.id === o.wall);
+      if (!w || w.floor !== fid || o.type !== 'door') return;
+      const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y), ux = (w.b.x - w.a.x) / L, uy = (w.b.y - w.a.y) / L;
+      const c = { x: w.a.x + ux * o.t, y: w.a.y + uy * o.t }, p = Math.min(o.width, 900), h = o.width / 2, e = w.thick / 2;
+      // a faixa de cada lado da parede vale para o ambiente daquele lado
+      [-1, 1].forEach((sg) => {
+        const nx = -uy * sg, ny = ux * sg;
+        const sonda = { x: c.x + nx * (e + 100), y: c.y + ny * (e + 100) };
+        const xs = [c.x + nx * e - Math.abs(ux) * h, c.x + nx * (e + p) + Math.abs(ux) * h], ys = [c.y + ny * e - Math.abs(uy) * h, c.y + ny * (e + p) + Math.abs(uy) * h];
+        out.push({ sonda, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+      });
+    });
+    return out;
+  };
+  const pip = (p, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) c = !c;
+    }
+    return c;
+  };
+  const confere = (nome, doc0, minimo) => {
+    const t0 = Date.now();
+    const m = M.mobiliar(doc0, DD);
+    const ms = Date.now() - t0;
+    const doc = m.doc;
+    ok(nome + ': móveis colocados', m.colocados >= minimo, m.colocados + ' em ' + m.ambientes.map((a) => a.nome + ':' + a.n).join(', ') + ' (' + ms + ' ms)');
+    const novos = doc.furniture.slice(doc0.furniture.length);
+    const ruins = [];
+    doc.floors.forEach((f) => {
+      const its = novos.filter((x) => x.floor === f.id);
+      const solidos = its.filter((x) => x.type !== 'rug');
+      solidos.forEach((a, i) => solidos.slice(i + 1).forEach((b) => {
+        const par = [a.type, b.type].sort().join('+');
+        if (par === 'desk+officeChair') return;
+        if (cruza(caixa(a), caixa(b), 5)) ruins.push('sobreposição ' + par + ' (' + f.id + ')');
+      }));
+      const rooms = DD.rooms.compute(doc, f.id).filter((r) => !r.open && r.outer);
+      const salaDe = (pt) => rooms.find((r) => pip(pt, r.outer));
+      const gs = giros(doc, f.id);
+      its.filter((x) => x.type !== 'rug' && x.type !== 'car').forEach((x) => gs.some((g) => salaDe(g.sonda) && salaDe(g.sonda) === salaDe(x) && cruza(caixa(x), g, 30)) && ruins.push(x.type + ' no giro de porta (' + f.id + ' ' + x.x + ',' + x.y + ')'));
+      its.forEach((x) => {
+        const b = caixa(x), cantos = [{ x: b.x0 + 2, y: b.y0 + 2 }, { x: b.x1 - 2, y: b.y0 + 2 }, { x: b.x1 - 2, y: b.y1 - 2 }, { x: b.x0 + 2, y: b.y1 - 2 }];
+        if (!rooms.some((r) => cantos.every((c) => pip(c, r.outer)))) ruins.push(x.type + ' fora do ambiente (' + f.id + ')');
+      });
+    });
+    ok(nome + ': sem sobreposição, fora do giro das portas e dentro dos ambientes', ruins.length === 0, ruins.slice(0, 6).join('; '));
+    ok(nome + ': documento mobiliado passa na validação', !!DD.persist.validate(doc) && DD.persist.lastDropped === 0);
+    ok(nome + ': tempo da mobília', ms < 1500, ms + ' ms');
+    return m;
+  };
+  confere('casa sem móveis', Object.assign({}, casa, { furniture: [] }), 35);
+  confere('casa lida (com erros nas pontas)', Object.assign({}, doc, { furniture: [] }), 30);
+  const ja = M.mobiliar(Object.assign({}, casa, { furniture: DD.catalog.defaultLayout(casa) }), DD);
+  ok('ambiente que já tem móveis não recebe outros', ja.colocados <= 6, ja.colocados + ': ' + ja.ambientes.map((a) => a.nome).join(', '));
+}
+
 console.log(fails ? fails + ' falha(s)' : 'tudo certo');
 process.exit(fails ? 1 : 0);
