@@ -55,7 +55,7 @@
   const NOME = {
     swing: 'Porta de giro, 1 folha', double: 'Porta de giro, 2 folhas', slide: 'Porta de correr, 1 folha', slide4: 'Porta de correr, 4 folhas',
     gate: 'Portão de abrir', gateSlide: 'Portão de correr', slide2: 'Janela de correr, 2 folhas', maxar: 'Janela máximo-ar',
-    fixedMaxar: 'Janela fixa com máximo-ar', pivot: 'Janela pivotante',
+    fixedMaxar: 'Janela fixa com máximo-ar', pivot: 'Janela pivotante', vao: 'Vão livre, sem porta',
   };
   const BASE = DD.data.SCHEDULE;
   function quadro(doc) {

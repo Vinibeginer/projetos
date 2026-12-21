@@ -337,6 +337,11 @@ pts.filter((p) => p.eq === 'ac' && FIXOS[p.amb]).forEach((p) => {
   const f = FIXOS[p.amb];
   Object.assign(p, { x: f.x, y: f.y, z: f.z, desc: p.desc + ' — ' + f.nota });
 });
+// closet (dez/2026): armário de gesso nas paredes 1, 2 e 3 — o interruptor sai da parede da entrada (atrás do armário da
+// parede 3) para a parede livre do escritório, logo depois do vão; a tomada da parede 1 sobe para o nicho de 1,90–2,40 do
+// módulo do cabideiro longo, onde alimenta a fita de LED do armário
+pts.filter((p) => p.amb === 'Closet' && p.k === 'int').forEach((p) => Object.assign(p, { x: 4300, y: 4450, desc: p.desc + ' — parede livre ao lado do vão (as outras têm o armário)' }));
+pts.filter((p) => p.amb === 'Closet' && p.k === 'tug' && p.y === 3000).forEach((p) => Object.assign(p, { z: 2150, desc: p.desc + ' — dentro do nicho do armário (fita de LED)' }));
 // interruptores do mesmo cômodo a menos de 25 cm um do outro ficam na mesma caixa (interruptor de 2 ou 3 teclas)
 pts.filter((p) => p.k === 'int' || p.k === 'int3').forEach((p, i, all) => {
   const q = all.slice(0, i).find((o) => o.fl === p.fl && o.amb === p.amb && Math.hypot(o.x - p.x, o.y - p.y) < 250);

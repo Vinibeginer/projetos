@@ -120,8 +120,9 @@ check('rodada 6: paredes do 2º de piso a piso; muros e guarda-corpos do terraç
   const f1 = m7.furniture.filter((it) => it.floor === 'f1');
   check('rodada 7: Escritório e Closet com os nomes novos', m7.roomSeeds.find((r) => r.id === 'r1_closetE').name === 'Escritório' && m7.roomSeeds.find((r) => r.id === 'r1_closetD').name === 'Closet');
   check('rodada 7: guarda-roupas do layout antigo saem; o que o usuário mexeu fica', f1.filter((it) => it.type === 'wardrobe' && it.y === 3300).map((it) => it.id).join() === 'velho3');
-  const arm = f1.find((it) => it.type === 'armarioGesso');
-  check('rodada 7: armário de gesso no closet com 3,00 m', arm && arm.x === 5525 && arm.y === 3300 && arm.w === 2450 && arm.h === 3000, JSON.stringify(arm));
+  // a rodada 7 põe o armário de gesso de 2,45 e a rodada 8 o troca pelos armários das três paredes
+  check('rodadas 7 e 8: armário de 2,45 trocado pelos três do croqui', !f1.some((it) => it.type === 'armarioGesso') &&
+    ['armarioClosetP1', 'armarioClosetP2', 'armarioClosetP3'].every((t) => f1.filter((it) => it.type === t && it.h === 3000).length === 1));
   check('rodada 7: escritório com mesa, cadeira e estante', ['desk', 'officeChair', 'bookshelf'].every((t) => f1.some((it) => it.type === t && it.y < 4700)));
   check('rodada 7: ids de móveis únicos', new Set(m7.furniture.map((it) => it.id)).size === m7.furniture.length);
   const renomeado = JSON.parse(JSON.stringify(v6));
@@ -131,8 +132,30 @@ check('rodada 6: paredes do 2º de piso a piso; muros e guarda-corpos do terraç
   baixo.meta.asBuilt = 6;
   baixo.furniture.filter((it) => it.type === 'armarioGesso').forEach((it) => (it.h = 2850));
   const mb = DD.data.migrateAsBuilt(baixo).doc;
-  check('rodada 7: armário de 2,85 vai para 3,00 sem duplicar', mb.furniture.filter((it) => it.type === 'armarioGesso').length === 1 && mb.furniture.find((it) => it.type === 'armarioGesso').h === 3000);
-  check('planta nova já tem o armário de 3,00 m', mobiliada.furniture.find((it) => it.type === 'armarioGesso').h === 3000);
+  check('rodadas 7 e 8: armário de 2,85 no lugar padrão também é trocado, sem duplicar', !mb.furniture.some((it) => it.type === 'armarioGesso') && mb.furniture.filter((it) => it.type === 'armarioClosetP1').length === 1);
+  check('planta nova já tem os armários de 3,00 m', ['armarioClosetP1', 'armarioClosetP2', 'armarioClosetP3'].every((t) => mobiliada.furniture.find((it) => it.type === t).h === 3000));
+}
+// rodada 8: closet sem porta e sem a J6, armário de gesso nas três paredes
+{
+  const v7 = DD.persist.validate(JSON.parse(JSON.stringify(fresh)));
+  v7.meta.asBuilt = 7;
+  const porta = v7.openings.find((o) => o.id === 'o1_p2_closet');
+  Object.assign(porta, { code: 'P2', style: 'swing' });
+  v7.openings.push({ id: 'o1_j6_closetD', wall: 'w1_right', code: 'J6', type: 'window', t: 950, width: 1000, height: 1200, sill: 1100, style: 'slide2', hinge: 'start', side: 1 });
+  v7.furniture = [
+    { id: 'a1', floor: 'f1', type: 'armarioGesso', x: 5525, y: 3300, rot: 0, w: 2450, d: 600, h: 3000, elev: 0, color: null },
+    { id: 'r1', floor: 'f1', type: 'rug', x: 5900, y: 4100, rot: 0, w: 1400, d: 700, h: 10, elev: 0, color: null },
+    { id: 'q1', floor: 'f1', type: 'bedQueen', x: 5050, y: 6740, rot: 0, w: 1600, d: 2100, h: 1050, elev: 0, color: null },
+  ];
+  const m8 = DD.data.migrateAsBuilt(v7).doc;
+  check('rodada 8: J6 do closet removida, a do escritório fica', !m8.openings.some((o) => o.id === 'o1_j6_closetD') && m8.openings.some((o) => o.id === 'o1_j6_closetE'));
+  const v = m8.openings.find((o) => o.id === 'o1_p2_closet');
+  check('rodada 8: closet com vão livre (sem folha)', v.code === 'V1' && v.style === 'vao' && v.width === 700);
+  check('rodada 8: armário antigo e tapete do closet saem; o resto fica', !m8.furniture.some((it) => it.id === 'a1' || it.id === 'r1') && m8.furniture.some((it) => it.id === 'q1'));
+  const p = (t) => m8.furniture.find((it) => it.type === t);
+  check('rodada 8: três armários nas paredes 1, 2 e 3', p('armarioClosetP1').x === 5825 && p('armarioClosetP1').rot === 0 && p('armarioClosetP2').rot === 90 && p('armarioClosetP3').rot === 180 && p('armarioClosetP3').w === 2200);
+  const de2 = DD.data.migrateAsBuilt(DD.persist.validate(m8)).doc;
+  check('rodada 8: migrar de novo não duplica', de2.furniture.filter((it) => /^armarioCloset/.test(it.type)).length === 3);
 }
 console.log(fails ? `test-asbuilt: ${fails} falha(s)` : 'test-asbuilt: todos os testes ok');
 process.exitCode = fails ? 1 : 0;

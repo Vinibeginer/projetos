@@ -48,6 +48,9 @@
     officeChair: { w: 620, d: 620, h: 1000, color: '#2E2A26' },
     closetIsland: { w: 1200, d: 600, h: 900, color: '#D9D2C5' },
     armarioGesso: { w: 2450, d: 600, h: 3000, color: '#D9D2C5' },
+    armarioClosetP1: { w: 3050, d: 550, h: 3000, color: '#D9D2C5' },
+    armarioClosetP2: { w: 700, d: 350, h: 3000, color: '#D9D2C5' },
+    armarioClosetP3: { w: 2200, d: 350, h: 3000, color: '#D9D2C5' },
     kitchenSink: { w: 2000, d: 600, h: 900, color: '#EDEAE4', fixture: true },
     counter: { w: 1000, d: 600, h: 900, color: '#EDEAE4' },
     stove: { w: 760, d: 650, h: 900, color: '#C9CCCE' },
@@ -103,6 +106,7 @@
   const PILLOW_COLORS = ['#D8CBB3', '#C27A4A'];
   const OUTDOOR_PILLOWS = ['#E7E1D5', '#C98B5A'];
   const BOOK_COLORS = ['#7C3F2E', '#2F4858', '#C9B79C', '#8A9A5B', '#D9643A', '#3E3A36', '#B89A74', '#5F6F7A', '#E7E1D5'];
+  const ROUPA_COLORS = ['#E7E1D5', '#C9B79C', '#8A9A5B', '#5F6F7A', '#2F4858', '#B89A74', '#F2EFE8', '#A8B5C0', '#7C3F2E', '#D9643A', '#3E3A36'];
   const BIN_COLORS = ['#3E6E8E', '#D9643A', '#E8E2D5', '#C4A27A', '#6F8F4E'];
   const FLOWER_COLORS = ['#F2D06B', '#E07A5F', '#F4F1EA'];
 
@@ -1455,6 +1459,162 @@
     });
   }
 
+  // ------------------------------------------------------------------ armários de gesso do closet (croquis do dono)
+  // Vista de frente de cada parede, em cm a partir do canto inferior esquerdo de quem olha: [x0, x1, y0, y1, tipo, conteúdo].
+  // tipo: nicho (aberto) · porta (maleiro de MDF) · gaveta (n gavetas na altura) · cabide · sapateira · faixa (gesso cheio)
+  // conteúdo dos nichos: roupa (pilhas dobradas) · bolsa · caixa · sapato · led (fita de LED sob o tampo)
+  const ARMARIOS_CLOSET = {
+    // parede 1, de frente para a entrada: 4 módulos de 0,75 (3,00 m); maleiro de 0,60 no alto, gavetões de 0,20 no pé
+    armarioClosetP1: {
+      W: 300, H: 300,
+      cells: [
+        [0, 75, 0, 20, 'gaveta', 1], [75, 150, 0, 20, 'gaveta', 1], [150, 225, 0, 20, 'gaveta', 1], [225, 300, 0, 20, 'gaveta', 1],
+        [0, 75, 20, 70, 'nicho', 'caixa'], [0, 75, 70, 130, 'nicho', 'roupa'], [0, 75, 130, 190, 'nicho', 'roupa'], [0, 75, 190, 240, 'nicho', 'roupa'],
+        [75, 150, 20, 70, 'gaveta', 2], [150, 225, 20, 70, 'gaveta', 2],
+        [75, 150, 70, 130, 'nicho', 'roupa'], [150, 225, 70, 130, 'nicho', 'roupa'],
+        [75, 150, 130, 190, 'nicho', 'roupa'], [150, 225, 130, 190, 'nicho', 'roupa'],
+        [75, 225, 190, 230, 'nicho', 'bolsa'], [75, 225, 230, 240, 'faixa', 'led'],
+        [225, 300, 20, 190, 'cabide', 'longo'], [225, 300, 190, 240, 'nicho', 'caixa'],
+        [0, 75, 240, 300, 'porta'], [75, 150, 240, 300, 'porta'], [150, 225, 240, 300, 'porta'], [225, 300, 240, 300, 'porta'],
+      ],
+    },
+    // parede 2, no fundo (onde era a janela): coluna de nichos entre os armários das paredes 1 e 3
+    armarioClosetP2: {
+      W: 70, H: 300,
+      cells: [
+        [0, 70, 0, 20, 'gaveta', 1], [0, 70, 20, 50, 'nicho', 'sapato'], [0, 70, 50, 80, 'nicho', 'sapato'], [0, 70, 80, 110, 'nicho', 'caixa'],
+        [0, 35, 110, 150, 'nicho', 'roupa'], [35, 70, 110, 150, 'nicho', 'roupa'],
+        [0, 35, 150, 180, 'nicho', 'caixa'], [35, 70, 150, 180, 'nicho', 'caixa'],
+        [0, 70, 180, 220, 'nicho', 'bolsa'], [0, 70, 220, 300, 'porta'],
+      ],
+    },
+    // parede 3, de frente para a parede 1 (ao lado da entrada): 4 módulos de 0,55 (2,20 m)
+    armarioClosetP3: {
+      W: 220, H: 300,
+      cells: [
+        [0, 55, 0, 20, 'gaveta', 1], [55, 110, 0, 20, 'gaveta', 1], [110, 165, 0, 20, 'gaveta', 1], [165, 220, 0, 20, 'gaveta', 1],
+        [0, 220, 20, 70, 'sapateira', 'sapato'],
+        [0, 55, 70, 120, 'nicho', 'roupa'], [55, 110, 70, 120, 'nicho', 'roupa'], [110, 165, 70, 120, 'nicho', 'roupa'], [165, 220, 70, 120, 'nicho', 'roupa'],
+        [0, 55, 120, 170, 'nicho', 'roupa'], [55, 110, 120, 170, 'nicho', 'roupa'], [110, 165, 120, 170, 'nicho', 'roupa'], [165, 220, 120, 170, 'nicho', 'roupa'],
+        [0, 220, 170, 220, 'nicho', 'bolsa'],
+        [0, 55, 220, 240, 'nicho', 'caixa'], [55, 110, 220, 240, 'nicho', 'caixa'], [110, 165, 220, 240, 'nicho', 'caixa'], [165, 220, 220, 240, 'nicho', 'caixa'],
+        [0, 55, 240, 300, 'porta'], [55, 110, 240, 300, 'porta'], [110, 165, 240, 300, 'porta'], [165, 220, 240, 300, 'porta'],
+      ],
+    },
+  };
+
+  /** Une intervalos [a, b] que se tocam ou se sobrepõem. */
+  function uneIntervalos(list) {
+    const s = list.slice().sort((p, q) => p[0] - q[0]), out = [];
+    for (const it of s) {
+      const last = out[out.length - 1];
+      if (last && it[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], it[1]);
+      else out.push(it.slice());
+    }
+    return out;
+  }
+
+  /** Armário de gesso montado pela grade do croqui (ARMARIOS_CLOSET[tipo]), escalado para w × h. */
+  function buildArmarioCloset(K, tipo) {
+    const { w, d, h } = K;
+    const spec = ARMARIOS_CLOSET[tipo] || ARMARIOS_CLOSET.armarioClosetP1;
+    const sx = w / spec.W, sy = h / spec.H;
+    const X = (cm) => -w / 2 + cm * sx, Y = (cm) => cm * sy;
+    const gesso = K.mat('lacquer', K.color);
+    const mdf = K.mat('lacquer', tone(K.color, 0.45));
+    const puxador = K.mat('metal', C.blackMetal);
+    const tg = clamp(Math.min(w, h) * 0.02, 0.012, 0.05); // espessura das divisórias e prateleiras de gesso
+    const panelT = Math.min(0.0125, d * 0.03), back = -d / 2;
+    const zf = d / 2 - FRONT_T;
+    K.box(gesso, [w, h, panelT], [0, 0, back + panelT / 2], { part: 'fundo' });
+    // linhas da grade: verticais (x → intervalos de y) e horizontais (y → intervalos de x), sem repetir peças
+    const vert = new Map(), hor = new Map();
+    const add = (m, k, iv) => { if (!m.has(k)) m.set(k, []); m.get(k).push(iv); };
+    for (const [x0, x1, y0, y1] of spec.cells) {
+      add(vert, x0, [y0, y1]); add(vert, x1, [y0, y1]);
+      add(hor, y0, [x0, x1]); add(hor, y1, [x0, x1]);
+    }
+    vert.forEach((ivs, x) => uneIntervalos(ivs).forEach(([a, b]) => {
+      const cx = clamp(X(x), -w / 2 + tg / 2, w / 2 - tg / 2);
+      K.box(gesso, [tg, Y(b) - Y(a), d - panelT], [cx, Y(a), panelT / 2], { part: x === 0 || x === spec.W ? 'lateral' : 'divisoria' });
+    }));
+    hor.forEach((ivs, y) => {
+      if (y <= 0) return; // apoiado no piso
+      uneIntervalos(ivs).forEach(([a, b]) => {
+        const cy = clamp(Y(y) - tg / 2, 0, h - tg);
+        K.box(gesso, [X(b) - X(a), tg, d - panelT], [(X(a) + X(b)) / 2, cy, panelT / 2], { part: y === spec.H ? 'topo' : 'prateleira' });
+      });
+    });
+    const tecidos = ROUPA_COLORS;
+    for (const [x0, x1, y0, y1, kind, extra] of spec.cells) {
+      const c = { x0: X(x0) + tg / 2, x1: X(x1) - tg / 2, y0: y0 <= 0 ? 0 : Y(y0) + tg / 2, y1: Y(y1) - tg / 2 };
+      const cw = c.x1 - c.x0, ch = c.y1 - c.y0, xc = (c.x0 + c.x1) / 2;
+      if (cw <= 0.02 || ch <= 0.02) continue;
+      const fundoUtil = d - panelT - 0.03, z0 = back + panelT + 0.01;
+      if (kind === 'porta') {
+        drawFronts(K, [{ x0: X(x0), x1: X(x1), y0: Y(y0), y1: Y(y1), kind: 'door', side: 'l' }], zf, mdf, { handle: 'bar', handleMat: puxador, doorHandleY: 'bottom', verticalBars: false });
+      } else if (kind === 'gaveta') {
+        const n = Math.max(1, extra | 0);
+        drawFronts(K, gridCells(X(x0), X(x1), y0 <= 0 ? 0 : Y(y0), Y(y1), 1, n, 'drawer'), zf, mdf, { handle: 'bar', handleMat: puxador });
+      } else if (kind === 'faixa') {
+        K.box(gesso, [cw, ch, d - panelT], [xc, c.y0, panelT / 2], { part: 'faixa' });
+        if (extra === 'led') K.box(K.mat('light', '#FFF1D6'), [cw - 0.04, 0.008, 0.02], [xc, c.y0 - 0.008, d / 2 - 0.05], { part: 'led' });
+      } else if (kind === 'cabide') {
+        const zHang = back + d * 0.5, yBar = c.y1 - 0.06;
+        K.box(K.mat('chrome', C.chrome), [cw - 0.01, 0.02, 0.02], [xc, yBar, zHang], { part: 'cabideiro' });
+        const n = Math.max(1, Math.round(cw / 0.12)), len = Math.min(ch - 0.2, extra === 'longo' ? 1.35 : 0.9);
+        for (let i = 0; i < n; i++) {
+          const l = len * (0.75 + K.rng() * 0.25);
+          K.box(K.mat('fabric', pick(K.rng, tecidos)), [cw / n - 0.012, l, Math.min(0.44, d * 0.8)], [c.x0 + (i + 0.5) * (cw / n), yBar - 0.03 - l, zHang], { part: 'roupa' });
+        }
+      } else if (kind === 'sapateira') {
+        // duas prateleiras inclinadas de sapatos
+        const nivel = 2, hh = ch / nivel;
+        for (let k = 0; k < nivel; k++) {
+          const yb = c.y0 + k * hh;
+          if (k > 0) K.box(K.mat('wood', '#C8B79E'), [cw, 0.018, fundoUtil], [xc, yb, z0 + fundoUtil / 2], { part: 'prateleira' });
+          const pares = Math.max(1, Math.floor(cw / 0.22));
+          for (let i = 0; i < pares; i++) {
+            if (K.rng() < 0.2) continue;
+            const m = K.mat('soft', pick(K.rng, BOOK_COLORS));
+            const px = c.x0 + (i + 0.5) * (cw / pares);
+            for (const s of [-1, 1]) K.box(m, [0.085, Math.min(0.1, hh * 0.5), Math.min(0.27, fundoUtil * 0.9)], [px + s * 0.05, yb + 0.02, z0 + fundoUtil / 2], { part: 'sapato' });
+          }
+        }
+      } else if (kind === 'nicho') {
+        if (extra === 'led') K.box(K.mat('light', '#FFF1D6'), [cw - 0.04, 0.008, 0.02], [xc, c.y1 - 0.008, d / 2 - 0.05], { part: 'led' });
+        const prof = Math.min(fundoUtil, 0.5);
+        if (extra === 'roupa') {
+          // pilhas de peças dobradas (~7 cm cada), cores variadas
+          const n = Math.max(1, Math.floor(cw / 0.3)), pw = Math.min(0.3, cw / n) - 0.03, pd = Math.min(0.32, prof);
+          for (let i = 0; i < n; i++) {
+            const pecas = Math.max(1, Math.floor((ch - 0.06) * (0.5 + K.rng() * 0.4) / 0.07)), px = c.x0 + (i + 0.5) * (cw / n);
+            for (let k = 0; k < pecas; k++) {
+              const dx = (K.rng() - 0.5) * 0.015;
+              K.box(K.mat('fabric', pick(K.rng, ROUPA_COLORS)), [pw - K.rng() * 0.015, 0.066, pd - K.rng() * 0.02], [px + dx, c.y0 + k * 0.07, z0 + pd / 2], { part: 'roupa' });
+            }
+          }
+        } else if (extra === 'bolsa') {
+          const n = Math.max(1, Math.floor(cw / 0.36));
+          for (let i = 0; i < n; i++) {
+            if (K.rng() < 0.15) continue;
+            const bw = 0.22 + K.rng() * 0.1, bh = Math.min(ch - 0.04, 0.2 + K.rng() * 0.1);
+            K.box(K.mat('soft', pick(K.rng, BOOK_COLORS)), [bw, bh, Math.min(0.14, prof)], [c.x0 + (i + 0.5) * (cw / n), c.y0, z0 + 0.1], { part: 'bolsa', r: 0.02 });
+          }
+        } else if (extra === 'caixa') {
+          const n = Math.max(1, Math.floor(cw / 0.32)), bw = Math.min(0.3, cw / n - 0.02);
+          for (let i = 0; i < n; i++) K.box(K.mat('fabric', pick(K.rng, ['#E7E1D5', '#C9B79C', '#B89A74'])), [bw, Math.min(ch - 0.03, 0.22), Math.min(0.3, prof)], [c.x0 + (i + 0.5) * (cw / n), c.y0, z0 + Math.min(0.3, prof) / 2], { part: 'caixa' });
+        } else if (extra === 'sapato') {
+          const pares = Math.max(1, Math.floor(cw / 0.22));
+          for (let i = 0; i < pares; i++) {
+            const m = K.mat('soft', pick(K.rng, BOOK_COLORS)), px = c.x0 + (i + 0.5) * (cw / pares);
+            for (const s of [-1, 1]) K.box(m, [0.085, Math.min(0.1, ch * 0.5), Math.min(0.27, prof)], [px + s * 0.05, c.y0, z0 + Math.min(0.27, prof) / 2], { part: 'sapato' });
+          }
+        }
+      }
+    }
+  }
+
   // ================================================================== KITCHEN & SERVICE
   /** Base-cabinet fronts: first unit a drawer stack, the rest paired doors. */
   function baseCells(x0, x1, y0, y1) {
@@ -2265,6 +2425,9 @@
     officeChair: buildOfficeChair,
     closetIsland: buildClosetIsland,
     armarioGesso: buildArmarioGesso,
+    armarioClosetP1: (K) => buildArmarioCloset(K, 'armarioClosetP1'),
+    armarioClosetP2: (K) => buildArmarioCloset(K, 'armarioClosetP2'),
+    armarioClosetP3: (K) => buildArmarioCloset(K, 'armarioClosetP3'),
     kitchenSink: (K) => buildBaseRun(K, { sink: true }),
     counter: (K) => buildBaseRun(K, { sink: false }),
     stove: buildStove,
@@ -2333,6 +2496,8 @@
     build,
     /** Type ids with a dedicated model (anything else renders as a rounded box). */
     types: Object.keys(BUILDERS),
+    /** Grade (vista de frente, cm) dos armários de gesso do closet — usada também pela planta 2D. */
+    ARMARIOS_CLOSET,
     // exposed for unit tests only
     _internal: { resolveSpec, tone, mixHex, normalizeHex, FALLBACK_TYPES },
   };

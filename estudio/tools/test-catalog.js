@@ -71,7 +71,7 @@ function mockContext() {
 const catIds = new Set(cat.categories.map((c) => c.id));
 check(cat.categories.length === 7, 'expected 7 categories');
 const typeIds = Object.keys(cat.types);
-check(typeIds.length === 47, 'expected 47 types, got ' + typeIds.length);
+check(typeIds.length === 50, 'expected 50 types, got ' + typeIds.length);
 typeIds.forEach((id) => {
   const t = cat.types[id];
   check(typeof t.name === 'string' && t.name.length > 1, id + ': name');

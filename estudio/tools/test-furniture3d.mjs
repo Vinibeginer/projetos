@@ -22,7 +22,7 @@ const TYPES = F._internal.FALLBACK_TYPES;
 const TOL = 0.03; // m
 // Parts allowed above the nominal height (m): faucets on sink/vanity, wall tap above the tanque.
 const HEIGHT_ALLOWANCE = { kitchenSink: 0.3, basin: 0.2, tanque: 0.22 };
-const TRI_BUDGET = (type) => (type === 'car' ? 6000 : 3000);
+const TRI_BUDGET = (type) => (type === 'car' || /^armarioCloset/.test(type) ? 6000 : 3000); // armários de gesso: parede inteira com roupas
 const SCALES = [
   { name: '1x', k: [1, 1, 1] },
   { name: '2x', k: [2, 2, 2] },
