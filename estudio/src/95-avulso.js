@@ -17,6 +17,8 @@
   } catch (e) {
     id = null;
   }
+  // no app do claude.ai (estudio.html) o estúdio só abre projetos lidos por imagem, nunca a casa da obra
+  if (!id && window.DD_AVULSO_SEMPRE) id = 'semprojeto';
   if (!id) return;
 
   const K = { projeto: 'dd.planta.projeto.' + id, original: 'dd.planta.original.' + id, planos: 'dd.planta.planos.' + id };
@@ -155,7 +157,7 @@
       const a = document.createElement('a');
       a.id = 'avulso-voltar';
       a.className = 'avulso-voltar';
-      a.href = './planta-ia.html';
+      a.href = window.DD_AVULSO_VOLTAR || './planta-ia.html';
       a.textContent = '‹ Meus projetos';
       a.title = 'Voltar à lista de projetos lidos por imagem';
       brand.after(a);

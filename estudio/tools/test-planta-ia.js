@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const P = require('../planta-ia.js');
 const DD = global.DD;
-const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '../../supabase/functions/ler-planta/leitura-schema.json'), 'utf8'));
+const schema = require('../planta-leitura.js').ESQUEMA;
 
 let fails = 0;
 const ok = (nome, cond, extra) => {

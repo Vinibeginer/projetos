@@ -1,7 +1,7 @@
 // ler-planta DESLIGADA: o dono do projeto não autorizou custos com a API.
 // Esta versão (a publicada no Supabase) não lê nenhuma chave e não chama nenhum serviço pago;
-// só responde que a leitura por IA está desativada. prompt.ts e leitura-schema.json continuam
-// como referência do formato leitura-planta/1 (usado na importação e nos testes).
+// só responde que a leitura por IA está desativada. O pedido e o esquema da leitura (leitura-planta/1)
+// ficam em estudio/planta-leitura.js.
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
