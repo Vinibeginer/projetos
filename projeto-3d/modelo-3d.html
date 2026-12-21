@@ -138,6 +138,7 @@ td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowr
           <li>Níveis as built: térreo 0,36 · 1º pav. 3,24 · 2º pav. 6,70 · laje de cobertura 10,16 m. Piso a piso de 2,88 m no térreo e de 3,46 m no 1º e no 2º; laje de 13 cm.</li>
           <li>Largura, altura e peitoril das portas e janelas vêm da tabela de esquadrias. A posição de cada uma ao longo da parede foi medida no desenho, com precisão de cerca de 5 a 10 cm.</li>
           <li>As portas de abrir aparecem abertas para dar para ver dentro dos cômodos.</li>
+          <li>Closet do 1º: armário de gesso de 3,00 m nas três paredes (sapateira aberta no pé, maleiro de roupa de cama em cima, basculante na parede 1), o mesmo modelo do estúdio. Com "Paredes baixas" ele aparece cortado a 1,30.</li>
           <li>Fachada simplificada: sem venezianas, pedra moledo, arandelas e frisos.</li>
         </ul>
       </div>
@@ -145,6 +146,8 @@ td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowr
   </div>
 </div>
 
+<!-- móveis paramétricos do estúdio (mesma geometria do 3D do estúdio): armários de gesso do closet -->
+<script src="../estudio/src/12-furniture3d.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -162,6 +165,8 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 const LOT_W = 9.00, LOT_D = 20.00;
 const LV = [0.36, 3.24, 6.70];          // nível de piso de cada pavimento (as built: 1º e 2º com 3,46 de piso a piso)
 const FH = [2.88, 3.46, 3.46];          // altura de piso a piso de cada pavimento (paredes)
+// closet do 1º: parede 1 (esposa, 3,05 × 0,55), parede 2 (fundo, 0,70 × 0,35) e parede 3 (marido, 2,20 × 0,35)
+const ARMARIOS_CLOSET_1 = [['armarioClosetP1',5825,3275,0],['armarioClosetP2',7175,3900,90],['armarioClosetP3',6250,4425,180]];
 const ROOF = 10.16, CUT = 1.30, EXPLODE_GAP = 3.2;
 
 const TYPES = {
@@ -493,6 +498,23 @@ LV.forEach((L,fi)=>{
     };
     if(p.t==='giro') leaf(p.a,1,p.w,M.wood);
     if(p.t==='balcao'){ frame(); leaf(p.a,1,p.w/2,M.glass); leaf(p.b,-1,p.w/2,M.glass); }
+  }
+
+  // armários de gesso do closet (dez/2026): mesma função do estúdio (DD.furniture3d), posições em mm do
+  // estúdio (x para a direita, y para o fundo da planta). Lote: x = 9 − x/1000, z = 20 − y/1000 → giro de 180°.
+  if(fi===1 && window.DD && DD.furniture3d){
+    const base = new THREE.Group(); base.position.set(LOT_W,L,LOT_D); base.rotation.y = Math.PI; g.add(base);
+    const clipMat = new Map();
+    for(const [type,x,y,rot] of ARMARIOS_CLOSET_1){
+      try{
+        const o = DD.furniture3d.build(THREE,{id:type,type,x,y,rot});
+        o.position.set(x/1000,0,y/1000); o.rotation.y = -rot*Math.PI/180;
+        o.traverse(m=>{ if(!m.isMesh) return;
+          if(!clipMat.has(m.material)){ const c=m.material.clone(); c.clippingPlanes=clip; clipMat.set(m.material,c); }
+          m.material = clipMat.get(m.material); });
+        base.add(o);
+      }catch(e){ console.warn('armário do closet',type,e); }
+    }
   }
 
   // escada em U entre este pavimento e o de cima (16 espelhos — 18 cm no térreo, 21,6 cm no 1º —, pisos de 27 cm)
