@@ -49,6 +49,7 @@
     closetIsland: { w: 1200, d: 600, h: 900, color: '#D9D2C5' },
     armarioGesso: { w: 2450, d: 600, h: 3000, color: '#D9D2C5' },
     armarioClosetP1: { w: 3050, d: 550, h: 3000, color: '#D9D2C5' },
+    armarioClosetP1B: { w: 3050, d: 550, h: 3000, color: '#D9D2C5' },
     armarioClosetP2: { w: 700, d: 350, h: 3000, color: '#D9D2C5' },
     armarioClosetP3: { w: 2200, d: 350, h: 3000, color: '#D9D2C5' },
     kitchenSink: { w: 2000, d: 600, h: 900, color: '#EDEAE4', fixture: true },
@@ -1478,6 +1479,9 @@
         [0, 75, 240, 300, 'porta'], [75, 150, 240, 300, 'porta'], [150, 225, 240, 300, 'porta'], [225, 300, 240, 300, 'porta'],
       ],
     },
+    // parede 1, opção B: nos dois módulos do meio, cabideiro curto (vão de 1,20 para camisas e blazers) no lugar dos
+    // 4 nichos de 0,60 — preenchida logo abaixo a partir da opção A
+    armarioClosetP1B: { W: 300, H: 300, cells: [] },
     // parede 2, no fundo (onde era a janela): coluna de nichos entre os armários das paredes 1 e 3
     armarioClosetP2: {
       W: 70, H: 300,
@@ -1502,6 +1506,10 @@
       ],
     },
   };
+
+  ARMARIOS_CLOSET.armarioClosetP1B.cells = ARMARIOS_CLOSET.armarioClosetP1.cells
+    .filter(([x0, x1, y0, y1]) => !(x0 >= 75 && x1 <= 225 && y0 >= 70 && y1 <= 190))
+    .concat([[75, 150, 70, 190, 'cabide', 'curto'], [150, 225, 70, 190, 'cabide', 'curto']]);
 
   /** Une intervalos [a, b] que se tocam ou se sobrepõem. */
   function uneIntervalos(list) {
@@ -2426,6 +2434,7 @@
     closetIsland: buildClosetIsland,
     armarioGesso: buildArmarioGesso,
     armarioClosetP1: (K) => buildArmarioCloset(K, 'armarioClosetP1'),
+    armarioClosetP1B: (K) => buildArmarioCloset(K, 'armarioClosetP1B'),
     armarioClosetP2: (K) => buildArmarioCloset(K, 'armarioClosetP2'),
     armarioClosetP3: (K) => buildArmarioCloset(K, 'armarioClosetP3'),
     kitchenSink: (K) => buildBaseRun(K, { sink: true }),

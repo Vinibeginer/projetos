@@ -530,7 +530,16 @@ kbd {
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, 0.25);
 }
-.seg button[aria-pressed='true'] .seg-dot {
+.seg button[aria-pressed='true'] .seg-variant {
+  display: flex;
+  width: 100%;
+}
+.seg-variant button {
+  flex: 1;
+  justify-content: center;
+  white-space: nowrap;
+}
+.seg-dot {
   background: var(--accent);
 }
 .seg-dot {
@@ -5464,6 +5473,7 @@ kbd {
     armarioGesso: T('Armário de gesso (closet)', 'quarto', 2450, 600, 3000, '#D9D2C5'),
     // closet da obra (croquis de dez/2026): uma peça por parede, vista de frente em DD.furniture3d.ARMARIOS_CLOSET
     armarioClosetP1: T('Armário de gesso do closet — parede 1 (frente)', 'quarto', 3050, 550, 3000, '#D9D2C5'),
+    armarioClosetP1B: T('Armário de gesso do closet — parede 1, opção B (cabideiro)', 'quarto', 3050, 550, 3000, '#D9D2C5'),
     armarioClosetP2: T('Armário de gesso do closet — parede 2 (fundo)', 'quarto', 700, 350, 3000, '#D9D2C5'),
     armarioClosetP3: T('Armário de gesso do closet — parede 3 (entrada)', 'quarto', 2200, 350, 3000, '#D9D2C5'),
     // cozinha e serviço
@@ -6403,6 +6413,7 @@ kbd {
     closetIsland: paintClosetIsland,
     armarioGesso: paintArmarioGesso,
     armarioClosetP1: paintArmarioCloset('armarioClosetP1'),
+    armarioClosetP1B: paintArmarioCloset('armarioClosetP1B'),
     armarioClosetP2: paintArmarioCloset('armarioClosetP2'),
     armarioClosetP3: paintArmarioCloset('armarioClosetP3'),
     kitchenSink: paintKitchenSink,
@@ -6696,7 +6707,15 @@ kbd {
     return out;
   }
 
+  // opções de um mesmo móvel, trocadas no painel do item (mesma posição e medidas): [tipo, rótulo, descrição]
+  const VARIANTES = [
+    [
+      ['armarioClosetP1', 'Opção A', 'Como no croqui: 4 nichos de 0,60 nos módulos do meio; cabideiro só no módulo da direita (0,76 m)'],
+      ['armarioClosetP1B', 'Opção B', 'Cabideiro de 1,20 nos dois módulos do meio (camisas e blazers): 2,29 m de cabideiro'],
+    ],
+  ];
   DD.catalog = {
+    VARIANTES,
     categories: CATEGORIES,
     types: TYPES,
     draw2d,
@@ -6758,6 +6777,7 @@ kbd {
     closetIsland: { w: 1200, d: 600, h: 900, color: '#D9D2C5' },
     armarioGesso: { w: 2450, d: 600, h: 3000, color: '#D9D2C5' },
     armarioClosetP1: { w: 3050, d: 550, h: 3000, color: '#D9D2C5' },
+    armarioClosetP1B: { w: 3050, d: 550, h: 3000, color: '#D9D2C5' },
     armarioClosetP2: { w: 700, d: 350, h: 3000, color: '#D9D2C5' },
     armarioClosetP3: { w: 2200, d: 350, h: 3000, color: '#D9D2C5' },
     kitchenSink: { w: 2000, d: 600, h: 900, color: '#EDEAE4', fixture: true },
@@ -8187,6 +8207,9 @@ kbd {
         [0, 75, 240, 300, 'porta'], [75, 150, 240, 300, 'porta'], [150, 225, 240, 300, 'porta'], [225, 300, 240, 300, 'porta'],
       ],
     },
+    // parede 1, opção B: nos dois módulos do meio, cabideiro curto (vão de 1,20 para camisas e blazers) no lugar dos
+    // 4 nichos de 0,60 — preenchida logo abaixo a partir da opção A
+    armarioClosetP1B: { W: 300, H: 300, cells: [] },
     // parede 2, no fundo (onde era a janela): coluna de nichos entre os armários das paredes 1 e 3
     armarioClosetP2: {
       W: 70, H: 300,
@@ -8211,6 +8234,10 @@ kbd {
       ],
     },
   };
+
+  ARMARIOS_CLOSET.armarioClosetP1B.cells = ARMARIOS_CLOSET.armarioClosetP1.cells
+    .filter(([x0, x1, y0, y1]) => !(x0 >= 75 && x1 <= 225 && y0 >= 70 && y1 <= 190))
+    .concat([[75, 150, 70, 190, 'cabide', 'curto'], [150, 225, 70, 190, 'cabide', 'curto']]);
 
   /** Une intervalos [a, b] que se tocam ou se sobrepõem. */
   function uneIntervalos(list) {
@@ -9135,6 +9162,7 @@ kbd {
     closetIsland: buildClosetIsland,
     armarioGesso: buildArmarioGesso,
     armarioClosetP1: (K) => buildArmarioCloset(K, 'armarioClosetP1'),
+    armarioClosetP1B: (K) => buildArmarioCloset(K, 'armarioClosetP1B'),
     armarioClosetP2: (K) => buildArmarioCloset(K, 'armarioClosetP2'),
     armarioClosetP3: (K) => buildArmarioCloset(K, 'armarioClosetP3'),
     kitchenSink: (K) => buildBaseRun(K, { sink: true }),
@@ -20217,6 +20245,14 @@ kbd {
     const rot = normDeg(Math.round((it.rot || 0) + delta));
     commitDoc(DD.ops.update(d, 'furniture', id, { rot }), 'Girar ' + furnitureName(it));
   }
+  /** Troca o móvel por outra opção do mesmo grupo (DD.catalog.VARIANTES), mantendo posição e medidas. */
+  function setFurnitureVariant(id, type) {
+    const d = doc();
+    const it = DD.ops.byId(d, 'furniture', id);
+    if (!it || it.type === type) return;
+    commitDoc(DD.ops.update(d, 'furniture', id, { type }), 'Trocar opção de ' + furnitureName(it));
+  }
+  const variantGroup = (type) => ((DD.catalog && DD.catalog.VARIANTES) || []).find((g) => g.some((v) => v[0] === type)) || null;
   function duplicateFurniture(id) {
     const d = doc();
     const it = DD.ops.byId(d, 'furniture', id);
@@ -21966,8 +22002,14 @@ kbd {
     ];
     const [fw, fd, fh, frot, fx, fy, fe] = fields;
     const colors = colorPicker(id);
+    const grupo = variantGroup(item.type);
+    const varBtns = grupo
+      ? grupo.map(([type, label, tip]) => h('button', { type: 'button', 'data-variant': type, 'aria-pressed': 'false', 'data-tip': tip, onclick: () => setFurnitureVariant(id, type) }, [h('span', { text: label })]))
+      : [];
+    const varNote = h('p', { class: 'legend-note' });
     const el = h('div', { class: 'insp-panel' }, [
       section(null, [heroBlock(h('div', { class: 'insp-hero-thumb' }, [thumb]), title, sub)]),
+      grupo ? section('Opções', [h('div', { class: 'seg seg-variant', role: 'group', 'aria-label': 'Opções deste móvel' }, varBtns), varNote]) : null,
       section('Dimensões', [h('div', { class: 'fields fields-3' }, [fw.el, fd.el, fh.el])]),
       section('Posição', [
         h('div', { class: 'rot-row' }, [
@@ -21993,6 +22035,12 @@ kbd {
         setText(sub, [def ? categoryName(def.category) : '', `${fmtM(it.w)} × ${fmtM(it.d)} × ${fmtM(it.h)} m`].filter(Boolean).join(' · '));
         fields.forEach((f) => f.sync(it));
         colors.sync(it);
+        if (grupo) {
+          varBtns.forEach((b) => setPressed(b, b.getAttribute('data-variant') === it.type));
+          const v = grupo.find((g) => g[0] === it.type);
+          setText(varNote, v ? v[2] : '');
+          if (thumb.getAttribute('src') !== thumbURL(it.type)) thumb.setAttribute('src', thumbURL(it.type));
+        }
       },
     };
   }

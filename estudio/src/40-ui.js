@@ -834,6 +834,14 @@
     const rot = normDeg(Math.round((it.rot || 0) + delta));
     commitDoc(DD.ops.update(d, 'furniture', id, { rot }), 'Girar ' + furnitureName(it));
   }
+  /** Troca o móvel por outra opção do mesmo grupo (DD.catalog.VARIANTES), mantendo posição e medidas. */
+  function setFurnitureVariant(id, type) {
+    const d = doc();
+    const it = DD.ops.byId(d, 'furniture', id);
+    if (!it || it.type === type) return;
+    commitDoc(DD.ops.update(d, 'furniture', id, { type }), 'Trocar opção de ' + furnitureName(it));
+  }
+  const variantGroup = (type) => ((DD.catalog && DD.catalog.VARIANTES) || []).find((g) => g.some((v) => v[0] === type)) || null;
   function duplicateFurniture(id) {
     const d = doc();
     const it = DD.ops.byId(d, 'furniture', id);
@@ -2583,8 +2591,14 @@
     ];
     const [fw, fd, fh, frot, fx, fy, fe] = fields;
     const colors = colorPicker(id);
+    const grupo = variantGroup(item.type);
+    const varBtns = grupo
+      ? grupo.map(([type, label, tip]) => h('button', { type: 'button', 'data-variant': type, 'aria-pressed': 'false', 'data-tip': tip, onclick: () => setFurnitureVariant(id, type) }, [h('span', { text: label })]))
+      : [];
+    const varNote = h('p', { class: 'legend-note' });
     const el = h('div', { class: 'insp-panel' }, [
       section(null, [heroBlock(h('div', { class: 'insp-hero-thumb' }, [thumb]), title, sub)]),
+      grupo ? section('Opções', [h('div', { class: 'seg seg-variant', role: 'group', 'aria-label': 'Opções deste móvel' }, varBtns), varNote]) : null,
       section('Dimensões', [h('div', { class: 'fields fields-3' }, [fw.el, fd.el, fh.el])]),
       section('Posição', [
         h('div', { class: 'rot-row' }, [
@@ -2610,6 +2624,12 @@
         setText(sub, [def ? categoryName(def.category) : '', `${fmtM(it.w)} × ${fmtM(it.d)} × ${fmtM(it.h)} m`].filter(Boolean).join(' · '));
         fields.forEach((f) => f.sync(it));
         colors.sync(it);
+        if (grupo) {
+          varBtns.forEach((b) => setPressed(b, b.getAttribute('data-variant') === it.type));
+          const v = grupo.find((g) => g[0] === it.type);
+          setText(varNote, v ? v[2] : '');
+          if (thumb.getAttribute('src') !== thumbURL(it.type)) thumb.setAttribute('src', thumbURL(it.type));
+        }
       },
     };
   }

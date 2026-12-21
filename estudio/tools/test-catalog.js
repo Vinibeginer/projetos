@@ -71,7 +71,12 @@ function mockContext() {
 const catIds = new Set(cat.categories.map((c) => c.id));
 check(cat.categories.length === 7, 'expected 7 categories');
 const typeIds = Object.keys(cat.types);
-check(typeIds.length === 50, 'expected 50 types, got ' + typeIds.length);
+// opções de um mesmo móvel (painel do item): tipos do catálogo com as mesmas medidas
+(DD.catalog.VARIANTES || []).forEach((g) => {
+  const t0 = DD.catalog.types[g[0][0]];
+  check(g.length >= 2 && g.every(([t]) => { const t1 = DD.catalog.types[t]; return t1 && t1.w === t0.w && t1.d === t0.d && t1.h === t0.h; }), 'variantes ' + g.map((v) => v[0]).join('/') + ' com tipos e medidas iguais');
+});
+check(typeIds.length === 51, 'expected 51 types, got ' + typeIds.length);
 typeIds.forEach((id) => {
   const t = cat.types[id];
   check(typeof t.name === 'string' && t.name.length > 1, id + ': name');
