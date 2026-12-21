@@ -5,7 +5,7 @@
 <script src="../auth/sessao.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planta → 3D</title>
-<meta name="description" content="Anexe a planta arquitetônica ou o croqui com medidas de cada pavimento: a IA lê paredes, portas, janelas, ambientes e móveis e monta o projeto 2D e 3D no padrão do estúdio.">
+<meta name="description" content="Anexe a planta arquitetônica ou o croqui com medidas de cada pavimento: a leitura vira o projeto 2D e 3D no padrão do estúdio.">
 <script>
   // mesmo tema escolhido no estúdio (dd.decor.theme)
   try { var t = localStorage.getItem('dd.decor.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
@@ -126,7 +126,7 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
 <header class="topbar">
   <a class="brand" href="./index.html" title="Voltar ao estúdio">
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x=".5" y=".5" width="27" height="27" rx="7" fill="#E0703F"/><path d="M6.5 13.2 14 7l7.5 6.2V21H6.5z" fill="none" stroke="#1C0F08" stroke-width="1.8" stroke-linejoin="round"/><path d="M11.8 21v-4.6h4.4V21" fill="none" stroke="#1C0F08" stroke-width="1.8" stroke-linejoin="round"/></svg>
-    <span><b>Planta → 3D</b><small>leitura de planta e croqui por IA</small></span>
+    <span><b>Planta → 3D</b><small>da planta ou croqui ao 3D</small></span>
   </a>
   <span class="spacer"></span>
   <a class="link" href="./index.html">‹ Estúdio da obra</a>
@@ -134,7 +134,7 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
 
 <main>
   <h1>Da planta ao modelo 3D</h1>
-  <p class="lead">Anexe a planta arquitetônica (ou um croqui com as medidas) de cada pavimento. A IA lê paredes, portas, janelas, ambientes, escadas e móveis desenhados e monta o projeto no mesmo padrão do estúdio: planta 2D com áreas, 3D, móveis e pisos, tudo editável.</p>
+  <p class="lead">Anexe a planta arquitetônica (ou um croqui com as medidas) de cada pavimento. A leitura (paredes, portas, janelas, ambientes, escadas e móveis) monta o projeto no mesmo padrão do estúdio: planta 2D com áreas, 3D, móveis e pisos, tudo editável.</p>
 
   <section class="card" id="sec-projetos">
     <h2>Meus projetos</h2>
@@ -160,20 +160,12 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
 
     <h3>Leitura</h3>
     <div class="row">
-      <div class="seg" role="group" aria-label="Qualidade da leitura">
-        <button type="button" data-q="normal" aria-pressed="true">Normal</button>
-        <button type="button" data-q="caprichada" aria-pressed="false">Caprichada (mais lenta)</button>
-      </div>
-      <button type="button" class="btn btn-primary" id="btn-ler">Ler com IA</button>
-      <button type="button" class="btn" id="btn-cancelar" hidden>Cancelar</button>
-      <span class="spacer"></span>
-      <label class="btn" title="Leitura (.json) feita no chat com o Claude ou projeto exportado do estúdio">Importar .json<input type="file" id="imp" accept="application/json,.json" hidden></label>
+      <label class="btn btn-primary" title="Leitura (.json) feita no chat com o Claude ou projeto exportado do estúdio">Importar leitura (.json)<input type="file" id="imp" accept="application/json,.json" hidden></label>
     </div>
     <div id="erro-geral" class="alert" style="margin-top:12px" hidden></div>
     <details class="como">
-      <summary>Como funciona e quanto custa</summary>
-      <p>Cada pavimento vai para o Claude (modelo Opus) por uma função do Supabase, que só aceita o dono e os editores da obra. A IA devolve as paredes pelo eixo, os vãos, os ambientes com as áreas escritas, as escadas e os móveis em milímetros; a página junta os encontros das paredes, empilha os pavimentos pelo pé-direito e confere as áreas. Cada leitura é cobrada na conta da API do Claude (uma planta de um pavimento costuma ficar em poucos centavos de dólar a algumas dezenas de centavos, conforme o tamanho e a qualidade).</p>
-      <p>Sem a leitura por IA ativada, mande a imagem da planta no chat com o Claude, peça a leitura no formato <code>leitura-planta/1</code> e importe o arquivo .json aqui.</p>
+      <summary>Como funciona (sem custo)</summary>
+      <p>Mande a imagem da planta no chat com o Claude, peça a leitura no formato <code>leitura-planta/1</code> e importe o arquivo .json aqui. A página junta os encontros das paredes, empilha os pavimentos pelo pé-direito, confere as áreas e abre o projeto no estúdio. Nada aqui usa serviço pago.</p>
     </details>
   </section>
 
@@ -200,7 +192,7 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
     <div class="row" style="margin-top:16px">
       <button type="button" class="btn btn-primary" id="btn-abrir">Abrir no estúdio</button>
       <button type="button" class="btn" id="btn-baixar">Baixar leitura (.json)</button>
-      <button type="button" class="btn" id="btn-refazer">Ajustar e ler de novo</button>
+      <button type="button" class="btn" id="btn-refazer">Voltar e ajustar</button>
     </div>
   </section>
 </main>
@@ -210,9 +202,6 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
 <script src="./planta-ia.js"></script>
 <script type="module">
 const P = window.PlantaIA, DD = window.DD;
-const FN_URL = 'https://qazbyotibhqrwbuvmdza.supabase.co/functions/v1/ler-planta';
-// chave pública (anon) do projeto Supabase — a mesma de auth/sessao.js; o acesso é decidido pelo login
-const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFhemJ5b3RpYmhxcndidXZtZHphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ4MjEzNjcsImV4cCI6MjEwMDM5NzM2N30.YzlSaoUz1G2Or0hIn_yYOghbqRGSj7t1oUcIWohBnps';
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const FORMATO = 'leitura-planta/1';
 const $ = (s) => document.querySelector(s);
@@ -229,7 +218,7 @@ const el = (tag, attrs, kids) => {
 const fmtM = (mm) => (mm / 1000).toFixed(2).replace('.', ',');
 const NOMES = ['Térreo', '1º Pavimento', '2º Pavimento', '3º Pavimento', 'Cobertura'];
 
-const S = { pavs: [], qualidade: 'normal', lendo: null, resultado: null, vista: 0 };
+const S = { pavs: [], resultado: null, vista: 0 };
 let uid = 0;
 const novoPav = () => ({ uid: ++uid, nome: NOMES[S.pavs.length] || S.pavs.length + 'º Pavimento', peDireito: 2.8, imagem: null, pdf: null, status: null, recebido: 0, leitura: null });
 
@@ -333,105 +322,9 @@ function desenhaPavs() {
   box.appendChild(el('button', { type: 'button', class: 'pav-add', text: '+ Adicionar pavimento', onclick: () => (S.pavs.push(novoPav()), desenhaPavs()) }));
 }
 
-// ------------------------------------------------------------------ leitura (função ler-planta, resposta em fluxo)
-const blobBase64 = (blob) => new Promise((resolve, reject) => {
-  const r = new FileReader();
-  r.onload = () => resolve(String(r.result).split(',')[1]);
-  r.onerror = () => reject(r.error);
-  r.readAsDataURL(blob);
-});
-async function token() {
-  if (!window.projetoAuth) throw new Error('Entre no site (login da obra) para usar a leitura por IA.');
-  const a = await window.projetoAuth.ready;
-  if (!a || !a.client) throw new Error('Entre no site (login da obra) para usar a leitura por IA.');
-  const { data } = await a.client.auth.getSession();
-  const t = data && data.session && data.session.access_token;
-  if (!t) throw new Error('Sessão expirada: entre de novo no site.');
-  return t;
-}
 function dicas() {
   const esp = parseFloat($('#espessura').value);
   return { unidade: $('#unidade').value || null, espessura: esp > 0 ? Math.round(esp * 10) : null, referencia: $('#referencia').value || null, observacoes: $('#obs').value || null };
-}
-async function lePavimento(pv, tk, sinal) {
-  const inicio = Date.now();
-  const tique = setInterval(() => {
-    pv.status = { tipo: 'lendo', texto: 'Lendo… ' + Math.round((Date.now() - inicio) / 1000) + ' s' + (pv.recebido ? ' · ' + Math.round(pv.recebido / 1000) + ' mil caracteres' : ' · analisando o desenho') };
-    atualizaStatus(pv);
-  }, 1000);
-  try {
-    const res = await fetch(FN_URL, {
-      method: 'POST', signal: sinal,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk, apikey: SB_ANON },
-      body: JSON.stringify({ pavimento: pv.nome, arquivo: { tipo: 'imagem', media_type: 'image/jpeg', dados: await blobBase64(pv.imagem.blob), largura: pv.imagem.w, altura: pv.imagem.h }, dicas: dicas(), qualidade: S.qualidade }),
-    });
-    if (!res.ok) {
-      let j = null;
-      try { j = await res.json(); } catch (e) { /* sem corpo */ }
-      throw new Error((j && j.mensagem) || (res.status === 404 ? 'A função ler-planta ainda não foi publicada no Supabase.' : 'Erro ' + res.status + ' na função de leitura.'));
-    }
-    const reader = res.body.getReader(), dec = new TextDecoder();
-    let buf = '', fim = null;
-    pv.recebido = 0;
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let k;
-      while ((k = buf.indexOf('\n\n')) >= 0) {
-        const bloco = buf.slice(0, k);
-        buf = buf.slice(k + 2);
-        bloco.split('\n').forEach((ln) => {
-          if (!ln.startsWith('data: ')) return;
-          const ev = JSON.parse(ln.slice(6));
-          if (ev.t) pv.recebido += ev.t.length;
-          if (ev.erro) throw new Error(ev.mensagem || ev.erro);
-          if (ev.fim) fim = ev;
-        });
-      }
-    }
-    if (!fim) throw new Error('A conexão caiu antes do fim da leitura (a função tem até 150 s). Tente a leitura Normal ou uma imagem recortada só na planta.');
-    return JSON.parse(fim.texto);
-  } finally {
-    clearInterval(tique);
-  }
-}
-function atualizaStatus(pv) {
-  const card = document.querySelector('.pav[data-uid="' + pv.uid + '"] .status');
-  if (card) card.textContent = pv.status.texto;
-  else desenhaPavs();
-}
-async function lerTudo() {
-  const falta = S.pavs.filter((p) => !p.imagem);
-  if (falta.length) return mostraErro('Anexe a imagem de: ' + falta.map((p) => p.nome).join(', ') + '.');
-  mostraErro(null);
-  let tk;
-  try {
-    tk = await token();
-  } catch (e) {
-    return mostraErro(e.message);
-  }
-  const ctrl = new AbortController();
-  S.lendo = ctrl;
-  $('#btn-ler').disabled = true;
-  $('#btn-cancelar').hidden = false;
-  const pend = S.pavs.filter((p) => !p.leitura);
-  pend.forEach((p) => (p.status = { tipo: 'lendo', texto: 'Enviando…' }));
-  desenhaPavs();
-  await Promise.all(pend.map(async (pv) => {
-    try {
-      pv.leitura = await lePavimento(pv, tk, ctrl.signal);
-      pv.status = null;
-    } catch (e) {
-      pv.status = { tipo: 'erro', texto: e.name === 'AbortError' ? 'Cancelado.' : e.message };
-    }
-  }));
-  S.lendo = null;
-  $('#btn-ler').disabled = false;
-  $('#btn-cancelar').hidden = true;
-  desenhaPavs();
-  if (S.pavs.every((p) => p.leitura)) monta();
-  else mostraErro('Algum pavimento não foi lido. Os já lidos ficam guardados: clique em "Ler com IA" para tentar só os que faltam.');
 }
 
 // ------------------------------------------------------------------ montagem e conferência
@@ -639,15 +532,6 @@ function mostraErro(t) {
   e.textContent = t || '';
 }
 
-document.querySelectorAll('.seg [data-q]').forEach((b) => b.addEventListener('click', () => {
-  S.qualidade = b.dataset.q;
-  document.querySelectorAll('.seg [data-q]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-}));
-$('#btn-ler').addEventListener('click', () => {
-  S.pavs.forEach((p) => p.status && p.status.tipo === 'erro' && (p.status = null));
-  lerTudo();
-});
-$('#btn-cancelar').addEventListener('click', () => S.lendo && S.lendo.abort());
 $('#btn-abrir').addEventListener('click', abrirNoEstudio);
 $('#btn-baixar').addEventListener('click', baixarLeitura);
 $('#btn-refazer').addEventListener('click', () => {
