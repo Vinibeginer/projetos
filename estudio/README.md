@@ -49,8 +49,16 @@ documento no mesmo formato de `src/00-data.js` e abre no estúdio (2D, áreas, 3
   `downloads`). Lá o botão **Ler com o meu Claude** manda cada pavimento para o Claude da conta de quem está usando
   (o plano da pessoa, sem chave de API e sem custo para o dono). O pedido e o esquema da resposta (`leitura-planta/1`)
   ficam em `planta-leitura.js`; a imagem vai em até ~1,15 MP para a calibração em pixels valer.
-- **Sem o claude.ai:** a mesma leitura feita num chat é importada em **Importar leitura (.json)**. A função `ler-planta`
+- **Com qualquer chat de IA (ChatGPT, Gemini, Claude, contas gratuitas):** em cada pavimento, *Copiar o pedido* → colar no
+  chat com a imagem → colar a resposta em *Usar a resposta* (ou **Importar leitura (.json)**). A função `ler-planta`
   do Supabase está desligada (não chama a API e não gera cobrança).
+- **Versão aberta no site:** `../planta3d/` (https://vinibeginer.github.io/projetos/planta3d/, sem login), gerada com
+  `python3 tools/build-artifact.py ../planta3d --publico` — rodar de novo depois de mudar o estúdio ou o app. Instalável
+  como aplicativo (manifesto, `sw.js`, ícones, botão *Instalar aplicativo*) e com o instalador do Windows sem
+  administrador (`planta3d/instalador/Instalador-Planta-3D.zip`: atalhos que abrem o app em janela própria no Chrome/Edge).
+- **Mobília automática** (`planta-mobilia.js`, opção ligada por padrão): ambiente sem móveis na leitura recebe o
+  mobiliário típico pelo nome (quarto, sala, cozinha, banheiro, lavabo, serviço, closet, escritório, garagem, varanda),
+  do catálogo do estúdio, encostado nas paredes, fora do giro das portas e, para móveis altos, longe das janelas.
 - **Conversão** (`planta-ia.js`, `PlantaIA.paraDoc`): endireita e liga as pontas das paredes, cria divisórias de ambientes
   integrados, numera o quadro de esquadrias, converte escada em U, calibra a imagem e confere as áreas escritas
   (`conferir`). Testes: `node tools/test-planta-ia.js` (a casa da obra é "lida" com ruído e tem de fechar os 19 ambientes).

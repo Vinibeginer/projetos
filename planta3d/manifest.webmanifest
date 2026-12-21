@@ -1,0 +1,32 @@
+{
+  "name": "Planta → 3D",
+  "short_name": "Planta 3D",
+  "description": "Da planta ou croqui ao modelo 3D, no padrão do estúdio: planta 2D com áreas, 3D, pisos e móveis.",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1E1D1A",
+  "theme_color": "#1E1D1A",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
