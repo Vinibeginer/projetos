@@ -1465,18 +1465,19 @@
   // tipo: nicho (aberto) · porta (maleiro de MDF) · gaveta (n gavetas na altura) · cabide · sapateira · faixa (gesso cheio)
   // conteúdo dos nichos: roupa (pilhas dobradas) · bolsa · caixa · sapato · led (fita de LED sob o tampo)
   const ARMARIOS_CLOSET = {
-    // parede 1, de frente para a entrada: 4 módulos de 0,75 (3,00 m); maleiro de 0,60 no alto, gavetões de 0,20 no pé
+    // parede 1, de frente para a entrada: 4 módulos de 0,75 (3,00 m); maleiro basculante de 0,60 no alto (roupa de cama; porta de giro de 0,76 bateria
+    // na parede 3, com corredor de 0,70) e sapateira aberta de 0,20 no pé (nada abre para o corredor na altura dos pés)
     armarioClosetP1: {
       W: 300, H: 300,
       cells: [
-        [0, 75, 0, 20, 'gaveta', 1], [75, 150, 0, 20, 'gaveta', 1], [150, 225, 0, 20, 'gaveta', 1], [225, 300, 0, 20, 'gaveta', 1],
+        [0, 75, 0, 20, 'nicho', 'sapato'], [75, 150, 0, 20, 'nicho', 'sapato'], [150, 225, 0, 20, 'nicho', 'sapato'], [225, 300, 0, 20, 'nicho', 'sapato'],
         [0, 75, 20, 70, 'nicho', 'caixa'], [0, 75, 70, 130, 'nicho', 'roupa'], [0, 75, 130, 190, 'nicho', 'roupa'], [0, 75, 190, 240, 'nicho', 'roupa'],
         [75, 150, 20, 70, 'gaveta', 2], [150, 225, 20, 70, 'gaveta', 2],
         [75, 150, 70, 130, 'nicho', 'roupa'], [150, 225, 70, 130, 'nicho', 'roupa'],
         [75, 150, 130, 190, 'nicho', 'roupa'], [150, 225, 130, 190, 'nicho', 'roupa'],
         [75, 225, 190, 230, 'nicho', 'bolsa'], [75, 225, 230, 240, 'faixa', 'led'],
         [225, 300, 20, 190, 'cabide', 'longo'], [225, 300, 190, 240, 'nicho', 'caixa'],
-        [0, 75, 240, 300, 'porta'], [75, 150, 240, 300, 'porta'], [150, 225, 240, 300, 'porta'], [225, 300, 240, 300, 'porta'],
+        [0, 75, 240, 300, 'basculante'], [75, 150, 240, 300, 'basculante'], [150, 225, 240, 300, 'basculante'], [225, 300, 240, 300, 'basculante'],
       ],
     },
     // parede 1, opção B: nos dois módulos do meio, cabideiro curto (vão de 1,20 para camisas e blazers) no lugar dos
@@ -1486,7 +1487,7 @@
     armarioClosetP2: {
       W: 70, H: 300,
       cells: [
-        [0, 70, 0, 20, 'gaveta', 1], [0, 70, 20, 50, 'nicho', 'sapato'], [0, 70, 50, 80, 'nicho', 'sapato'], [0, 70, 80, 110, 'nicho', 'caixa'],
+        [0, 70, 0, 20, 'nicho', 'sapato'], [0, 70, 20, 50, 'nicho', 'sapato'], [0, 70, 50, 80, 'nicho', 'sapato'], [0, 70, 80, 110, 'nicho', 'caixa'],
         [0, 35, 110, 150, 'nicho', 'roupa'], [35, 70, 110, 150, 'nicho', 'roupa'],
         [0, 35, 150, 180, 'nicho', 'caixa'], [35, 70, 150, 180, 'nicho', 'caixa'],
         [0, 70, 180, 220, 'nicho', 'bolsa'], [0, 70, 220, 300, 'porta'],
@@ -1496,7 +1497,7 @@
     armarioClosetP3: {
       W: 220, H: 300,
       cells: [
-        [0, 55, 0, 20, 'gaveta', 1], [55, 110, 0, 20, 'gaveta', 1], [110, 165, 0, 20, 'gaveta', 1], [165, 220, 0, 20, 'gaveta', 1],
+        [0, 55, 0, 20, 'nicho', 'sapato'], [55, 110, 0, 20, 'nicho', 'sapato'], [110, 165, 0, 20, 'nicho', 'sapato'], [165, 220, 0, 20, 'nicho', 'sapato'],
         [0, 220, 20, 70, 'sapateira', 'sapato'],
         [0, 55, 70, 120, 'nicho', 'roupa'], [55, 110, 70, 120, 'nicho', 'roupa'], [110, 165, 70, 120, 'nicho', 'roupa'], [165, 220, 70, 120, 'nicho', 'roupa'],
         [0, 55, 120, 170, 'nicho', 'roupa'], [55, 110, 120, 170, 'nicho', 'roupa'], [110, 165, 120, 170, 'nicho', 'roupa'], [165, 220, 120, 170, 'nicho', 'roupa'],
@@ -1559,7 +1560,11 @@
       const cw = c.x1 - c.x0, ch = c.y1 - c.y0, xc = (c.x0 + c.x1) / 2;
       if (cw <= 0.02 || ch <= 0.02) continue;
       const fundoUtil = d - panelT - 0.03, z0 = back + panelT + 0.01;
-      if (kind === 'porta') {
+      if (kind === 'basculante') {
+        // aba de MDF que abre para cima (pistão): puxador horizontal no meio da borda de baixo
+        drawFronts(K, [{ x0: X(x0), x1: X(x1), y0: Y(y0), y1: Y(y1), kind: 'door', side: 'l' }], zf, mdf, { handle: 'none' });
+        K.box(puxador, [Math.min(0.32, cw * 0.4), 0.012, 0.012], [xc, Y(y0) + 0.05, zf + FRONT_T + 0.016], { center: true, part: 'puxador' });
+      } else if (kind === 'porta') {
         drawFronts(K, [{ x0: X(x0), x1: X(x1), y0: Y(y0), y1: Y(y1), kind: 'door', side: 'l' }], zf, mdf, { handle: 'bar', handleMat: puxador, doorHandleY: 'bottom', verticalBars: false });
       } else if (kind === 'gaveta') {
         const n = Math.max(1, extra | 0);

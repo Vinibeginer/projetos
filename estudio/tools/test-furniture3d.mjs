@@ -181,6 +181,16 @@ for (const type of Object.keys(TYPES)) {
 }
 check(F.types.length === Object.keys(TYPES).length, 'todos os tipos têm construtor dedicado');
 orientationChecks();
+// closet: com corredor de 0,70 nada abre para o corredor na altura dos pés, e o maleiro da parede 1 (portas de 0,76) é basculante
+{
+  const A = F.ARMARIOS_CLOSET;
+  for (const [t, g] of Object.entries(A)) {
+    const cob = g.cells.reduce((s, c) => s + (c[1] - c[0]) * (c[3] - c[2]), 0);
+    check(Math.abs(cob - g.W * g.H) < 1e-6, `${t}: as células cobrem a vista de frente inteira (${cob} de ${g.W * g.H} cm²)`);
+    check(g.cells.filter((c) => c[2] === 0).every((c) => c[4] === 'nicho' && c[5] === 'sapato'), `${t}: pé com sapateira aberta`);
+  }
+  for (const t of ['armarioClosetP1', 'armarioClosetP1B']) check(!A[t].cells.some((c) => c[4] === 'porta'), `${t}: maleiro basculante (sem porta de giro)`);
+}
 colourAndFallbackChecks();
 console.log(report.join('\n'));
 console.log(`\n${checks - failures}/${checks} verificações OK em ${Date.now() - t0} ms`);
