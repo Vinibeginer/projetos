@@ -237,8 +237,8 @@
   // Alterações feitas na obra em relação à planta aprovada. `version` sobe a cada nova rodada de alterações:
   // uma planta salva no navegador com versão menor é atualizada no boot por migrateAsBuilt().
   const AS_BUILT = {
-    version: 6,
-    date: '2026-10-13',
+    version: 7,
+    date: '2026-12-21',
     changes: [
       { floor: 'f0', text: 'Banheiro da suíte do térreo 0,50 m maior, avançando sobre a despensa (a despensa ficou 0,50 m menor).' },
       { floor: 'f0', text: 'Porta do quarto (P1) saiu de baixo da escada: agora fica logo após o pilar P7, ao lado da porta da cozinha.' },
@@ -249,6 +249,8 @@
       { floor: 'f1', text: 'Quartos 1 e 2 (frente): cada porta balcão da sacada (P5, 1,60 m) virou uma porta de 0,80 × 2,10 e uma janela de 1,20 × 1,20 (peitoril 1,10).' },
       { floor: 'f1', text: 'Pé-direito do 1º pavimento maior: fundo da laje do 2º a 3,30 m do piso (no osso). A laje do 2º sobe do nível 5,76 para 6,34 (+58 cm), e o 2º pavimento e a cobertura sobem junto.' },
       { floor: 'f1', text: 'Escada do 1º para o 2º: 19 espelhos de 18,2 cm no mesmo vão da laje; o patamar virou 4 degraus em leque.' },
+      { floor: 'f1', text: 'Closet e escritório trocados: o cômodo de 4,00 m² (J6 a oeste) é o Escritório e o de 4,88 m² (J6 a leste) é o Closet, com armário de gesso de 3,00 m de altura na parede do fundo.' },
+      { floor: 'f1', text: 'Lajes de 13 cm (antes 10 cm no 3D): níveis e piso a piso não mudam.' },
       { floor: 'f2', text: 'Pé-direito do 2º pavimento igual ao do 1º: a cobertura sobe do nível 9,22 para 9,80 (+58 cm), 3,46 m de piso a piso. Com forro de gesso abaixo das vigas, a elétrica passa por baixo delas sem furar.' },
     ],
     // o que cada rodada troca (uma planta salva recebe só as rodadas que ainda não tem)
@@ -267,6 +269,20 @@
       { version: 5, walls: [], openings: [], removedOpenings: [], roomSeeds: [], floors: true, stairs: ['st1'] },
       // pé-direito do 2º igual ao do 1º (cobertura em 9,80): altura do 2º e paredes dele de piso a piso
       { version: 6, walls: [], openings: [], removedOpenings: [], roomSeeds: [], floors: true },
+      // dez/2026: troca closet/escritório no 1º, armário de gesso (3,00 m) no closet; móveis só mudam se ainda estão
+      // onde o layout padrão antigo os pôs, e o nome só muda se ainda é o antigo
+      {
+        version: 7, walls: [], openings: [], removedOpenings: [], roomSeeds: [],
+        renames: [['r1_closetE', 'Closet', 'Escritório']],
+        furniture: {
+          floor: 'f1',
+          remove: [['wardrobe', 2725, 3300, 0, { w: 950 }], ['wardrobe', 3675, 3300, 0, { w: 950 }], ['wardrobe', 4913, 3300, 0, { w: 1225 }], ['wardrobe', 6138, 3300, 0, { w: 1225 }]],
+          add: [['armarioGesso', 5525, 3300, 0, { w: 2450 }], ['desk', 1950, 4000, 270], ['officeChair', 2480, 4000, 90], ['bookshelf', 3500, 3175, 0, { w: 900 }]],
+          // cômodo de cada item novo (x0, y0, x1, y1): entra se ainda não há um do mesmo tipo ali
+          zonas: [[4300, 3000, 7350, 4600], [1650, 3000, 4150, 4600], [1650, 3000, 4150, 4600], [1650, 3000, 4150, 4600]],
+        },
+        heights: [['armarioGesso', 2850, 3000]],
+      },
     ],
   };
 
@@ -301,6 +317,29 @@
         put(doc.openings, fresh.openings.filter((o) => wallIds.has(o.wall)), r.openings);
         put(doc.roomSeeds, fresh.roomSeeds, r.roomSeeds);
         if (r.stairs) put(doc.stairs, fresh.stairs, r.stairs);
+        (r.renames || []).forEach(([id, antigo, novo]) => {
+          const sd = doc.roomSeeds.find((x) => x.id === id);
+          if (sd && sd.name === antigo) sd.name = novo;
+        });
+        if (r.furniture) {
+          const F = r.furniture, tipos = (DD.catalog && DD.catalog.types) || {};
+          const igual = (it, row) => {
+            const p = row[4] || {}, t = tipos[row[0]] || {};
+            return it.floor === F.floor && it.type === row[0] && it.x === row[1] && it.y === row[2] && ((it.rot || 0) % 360) === row[3] && it.w === (p.w || t.w) && it.d === (p.d || t.d);
+          };
+          F.remove.forEach((row) => {
+            const i = doc.furniture.findIndex((it) => igual(it, row));
+            if (i >= 0) doc.furniture.splice(i, 1);
+          });
+          F.add.forEach((row, k) => {
+            const t = tipos[row[0]], z = F.zonas[k];
+            const ja = doc.furniture.some((it) => it.floor === F.floor && it.type === row[0] && it.x > z[0] && it.x < z[2] && it.y > z[1] && it.y < z[3]);
+            if (!t || ja) return;
+            const p = row[4] || {};
+            doc.furniture.push({ id: 'f_' + F.floor + '_ab' + r.version + '_' + (k + 1), floor: F.floor, type: row[0], x: row[1], y: row[2], rot: row[3], w: p.w || t.w, d: p.d || t.d, h: p.h || t.h, elev: t.elev || 0, color: null });
+          });
+        }
+        (r.heights || []).forEach(([tipo, de, para]) => doc.furniture.forEach((it) => it.type === tipo && it.h === de && (it.h = para)));
         if (r.floors) {
           const old = new Map(doc.floors.map((f) => [f.id, f.height]));
           doc.floors = doc.floors.map((f) => {

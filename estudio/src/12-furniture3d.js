@@ -47,7 +47,7 @@
     desk: { w: 1200, d: 600, h: 750, color: '#B89A74' },
     officeChair: { w: 620, d: 620, h: 1000, color: '#2E2A26' },
     closetIsland: { w: 1200, d: 600, h: 900, color: '#D9D2C5' },
-    armarioGesso: { w: 2450, d: 600, h: 2850, color: '#D9D2C5' },
+    armarioGesso: { w: 2450, d: 600, h: 3000, color: '#D9D2C5' },
     kitchenSink: { w: 2000, d: 600, h: 900, color: '#EDEAE4', fixture: true },
     counter: { w: 1000, d: 600, h: 900, color: '#EDEAE4' },
     stove: { w: 760, d: 650, h: 900, color: '#C9CCCE' },
@@ -1400,7 +1400,7 @@
    */
   function buildArmarioGesso(K) {
     const { w, d, h } = K;
-    const sy = h / 2.85, sz = d / 0.6, Y = (m) => m * sy;
+    const sy = Math.min(1, h / 2.85), sz = d / 0.6, Y = (m) => m * sy; // acima de 2,85 só o nicho sazonal cresce
     const gesso = K.mat('lacquer', K.color);
     const mdf = K.mat('lacquer', tone(K.color, 0.45));
     const shelfMat = K.mat('wood', '#C8B79E');

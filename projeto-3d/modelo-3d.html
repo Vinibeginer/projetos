@@ -135,7 +135,7 @@ td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowr
         <div class="eyebrow">Como o modelo foi feito</div>
         <ul class="notes">
           <li>Medidas tiradas das cotas do projeto aprovado (processo 56954/2024, aprovado em 05/12/2024).</li>
-          <li>Níveis as built: térreo 0,36 · 1º pav. 3,24 · 2º pav. 6,70 · laje de cobertura 10,16 m. Piso a piso de 2,88 m no térreo e de 3,46 m no 1º e no 2º; laje de 10 cm.</li>
+          <li>Níveis as built: térreo 0,36 · 1º pav. 3,24 · 2º pav. 6,70 · laje de cobertura 10,16 m. Piso a piso de 2,88 m no térreo e de 3,46 m no 1º e no 2º; laje de 13 cm.</li>
           <li>Largura, altura e peitoril das portas e janelas vêm da tabela de esquadrias. A posição de cada uma ao longo da parede foi medida no desenho, com precisão de cerca de 5 a 10 cm.</li>
           <li>As portas de abrir aparecem abertas para dar para ver dentro dos cômodos.</li>
           <li>Fachada simplificada: sem venezianas, pedra moledo, arandelas e frisos.</li>
@@ -430,7 +430,7 @@ LV.forEach((L,fi)=>{
   const B = (x0,x1,y0,y1,z0,z1,mat)=>box(x0,x1,y0,y1,z0,z1,mat,g);
 
   // laje/piso estrutural (no térreo é o aterro de 0 a 0,36)
-  for(const [a,b,c,d] of SLABS[fi]) B(a,b,fi===0?0:L-0.10,L-0.02,c,d,M.slab);
+  for(const [a,b,c,d] of SLABS[fi]) B(a,b,fi===0?0:L-0.13,L-0.02,c,d,M.slab);
 
   // pisos coloridos dos cômodos
   rooms.filter(r=>r.floor===fi).forEach(r=>{
@@ -512,12 +512,12 @@ LV.forEach((L,fi)=>{
   const roof = new THREE.Group(); g.add(roof);
   if(fi===2){
     const RB=(a,b,y0,y1,c,d,m)=>box(a,b,y0,y1,c,d,m,roof);
-    RB(1.10,7.90,ROOF-0.10,ROOF,9.10,17.55,M.slab); RB(7.50,9,ROOF-0.10,ROOF,9.50,11.40,M.slab);
+    RB(1.10,7.90,ROOF-0.13,ROOF,9.10,17.55,M.slab); RB(7.50,9,ROOF-0.13,ROOF,9.50,11.40,M.slab);
     for(const [a,b,c,d] of [[1.50,9,9.50,9.65],[8.85,9,9.50,11.40],[7.35,9,11.25,11.40],[7.35,7.50,11.40,17.15],[1.50,7.50,17.00,17.15],[1.50,1.65,9.50,17.15]])
       RB(a,b,ROOF,ROOF+0.90,c,d,M.wall);
     const cx = new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.55,0.95,24),std(0x4f7fa6,{clippingPlanes:clip}));
     cx.position.set(X(4.4),ROOF+0.2+0.48,13.8); cx.castShadow=true; roof.add(cx);
-    RB(0,9,L-0.10,L,3.80,5.00,M.slab); // laje/beiral sobre a varanda do 1º pavimento
+    RB(0,9,L-0.13,L,3.80,5.00,M.slab); // laje/beiral sobre a varanda do 1º pavimento
   }
   levels.push({group:g, L, roof});
 });

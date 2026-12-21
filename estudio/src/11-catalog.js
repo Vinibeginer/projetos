@@ -71,7 +71,7 @@
     desk: T('Escrivaninha', 'quarto', 1200, 600, 750, '#B89A74'),
     officeChair: T('Cadeira de escritório', 'quarto', 620, 620, 1000, '#2E2A26'),
     closetIsland: T('Ilha de closet', 'quarto', 1200, 600, 900, '#D9D2C5'),
-    armarioGesso: T('Armário de gesso (closet)', 'quarto', 2450, 600, 2850, '#D9D2C5'),
+    armarioGesso: T('Armário de gesso (closet)', 'quarto', 2450, 600, 3000, '#D9D2C5'),
     // cozinha e serviço
     kitchenSink: T('Bancada com pia', 'cozinha', 2000, 600, 900, '#EDEAE4', FIX),
     counter: T('Balcão baixo', 'cozinha', 1000, 600, 900, '#EDEAE4'),
