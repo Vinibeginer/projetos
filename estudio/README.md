@@ -42,14 +42,11 @@ Base do estúdio: repositório [infosetecinco/estudio-decoracao-casa](https://gi
 
 ## Da planta ao 3D por imagem (`planta-ia.html`)
 App para **outros projetos** (não mexe no projeto da obra): anexa-se a planta arquitetônica ou um croqui cotado de cada
-pavimento (PNG, JPG, WEBP ou PDF) e o Claude lê paredes, portas, janelas, ambientes, escadas e móveis; o resultado vira um
+pavimento (PNG, JPG, WEBP ou PDF) e a leitura de paredes, portas, janelas, ambientes, escadas e móveis; o resultado vira um
 documento no mesmo formato de `src/00-data.js` e abre no estúdio (2D, áreas, 3D, móveis, pisos — tudo editável).
-- **Leitura:** função `supabase/functions/ler-planta` (uma chamada por pavimento, em paralelo; saída estruturada no esquema
-  `leitura-schema.json`, instruções em `prompt.ts`). Só dono e editores da obra usam, porque cada leitura tem custo na conta
-  da API. A chave fica no segredo **`ANTHROPIC_API_KEY`** das Edge Functions do Supabase; sem ela a função responde
-  `chave_ausente` e a página explica como ativar.
-- **Sem a função ativa:** mande a imagem no chat com o Claude, peça a leitura no formato `leitura-planta/1` e use
-  **Importar .json** (também aceita um projeto exportado do estúdio).
+- **Leitura:** sem custo — a leitura no formato `leitura-planta/1` (esquema `supabase/functions/ler-planta/leitura-schema.json`,
+  instruções em `prompt.ts`) é feita no chat com o Claude e importada em **Importar leitura (.json)**. A função `ler-planta`
+  publicada no Supabase está desligada (não chama a API e não gera cobrança).
 - **Conversão** (`planta-ia.js`, `PlantaIA.paraDoc`): endireita e liga as pontas das paredes, cria divisórias de ambientes
   integrados, numera o quadro de esquadrias, converte escada em U, calibra a imagem e confere as áreas escritas
   (`conferir`). Testes: `node tools/test-planta-ia.js` (a casa da obra é "lida" com ruído e tem de fechar os 19 ambientes).
