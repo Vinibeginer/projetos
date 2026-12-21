@@ -525,7 +525,7 @@
       g.box(x0, -hd, x0 + t, hd, g.D(c.deep));
     });
     const ft = clamp(d * 0.04, 14, 24);
-    grade.cells.filter((k) => k[4] === 'porta').forEach(([x0, x1]) => g.box(X(x0) + 6, hd - ft, X(x1) - 6, hd, g.D(c.mid)));
+    grade.cells.filter((k) => k[4] === 'porta' || k[4] === 'basculante').forEach(([x0, x1]) => g.box(X(x0) + 6, hd - ft, X(x1) - 6, hd, g.D(c.mid)));
     g.box(-hw, -hd, hw, hd, g.O(null), 4);
   };
   /** Módulos do armário de gesso: ~0,80 m entre divisórias de espessura t (mm); tipos em ciclo. */
