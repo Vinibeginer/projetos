@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script src="../auth/sessao.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planta → 3D</title>
+<meta name="description" content="Anexe a planta arquitetônica ou o croqui com medidas de cada pavimento: a IA lê paredes, portas, janelas, ambientes e móveis e monta o projeto 2D e 3D no padrão do estúdio.">
+<script>
+  // mesmo tema escolhido no estúdio (dd.decor.theme)
+  try { var t = localStorage.getItem('dd.decor.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #151412; --panel: #1e1d1a; --panel-2: #26241f; --line: #34312b; --line-soft: #2a2823;
+  --text: #ede8df; --muted: #a39a8c; --faint: #7a7266;
+  --accent: #e0703f; --accent-soft: rgba(224,112,63,.15); --accent-ink: #1c0f08; --accent-2: #2ba3a3;
+  --warn: #e3a53a; --ok: #46a758; --danger: #e5484d; --hover: rgba(237,232,223,.06); --field: #171613;
+  --paper: #f3efe6; --ink: #1f1d1a;
+  --font-ui: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e8e4dc; --panel: #f6f3ee; --panel-2: #eeeae3; --line: #d7d0c4; --line-soft: #e3ddd2;
+  --text: #211e1a; --muted: #6b6356; --faint: #8f8679; --accent: #c65a2b; --accent-soft: rgba(198,90,43,.12);
+  --accent-ink: #fff8f3; --accent-2: #1b7f7f; --warn: #a8700f; --ok: #2e8540; --danger: #c4373b; --hover: rgba(33,30,26,.05); --field: #fffdf9;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+    --bg: #e8e4dc; --panel: #f6f3ee; --panel-2: #eeeae3; --line: #d7d0c4; --line-soft: #e3ddd2;
+    --text: #211e1a; --muted: #6b6356; --faint: #8f8679; --accent: #c65a2b; --accent-soft: rgba(198,90,43,.12);
+    --accent-ink: #fff8f3; --accent-2: #1b7f7f; --warn: #a8700f; --ok: #2e8540; --danger: #c4373b; --hover: rgba(33,30,26,.05); --field: #fffdf9;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font-ui); }
+a { color: var(--accent); }
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: inherit; }
+.brand svg { flex: none; }
+.brand b { display: block; font-size: 14px; font-weight: 600; }
+.brand small { display: block; font: 500 11px/1.3 var(--font-mono); color: var(--muted); }
+.spacer { flex: 1; }
+.link { color: var(--muted); font-size: 12.5px; text-decoration: none; border: 1px solid var(--line); padding: 7px 10px; border-radius: 8px; white-space: nowrap; }
+.link:hover { color: var(--text); background: var(--hover); }
+main { max-width: 1120px; margin: 0 auto; padding: 22px 16px 60px; }
+h1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+.lead { margin: 0 0 22px; color: var(--muted); max-width: 70ch; }
+section.card { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 18px 18px 20px; margin: 0 0 18px; }
+section.card > h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+section.card > .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+h3 { margin: 16px 0 8px; font: 500 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: 500 13px/1 var(--font-ui); padding: 9px 12px; border-radius: 9px; cursor: pointer; text-decoration: none; }
+.btn:hover { background: var(--hover); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn-primary:hover { filter: brightness(1.06); background: var(--accent); }
+.btn-sm { padding: 6px 9px; font-size: 12px; }
+.btn-danger { color: var(--danger); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label.f { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+input[type=text], input[type=number], select, textarea { width: 100%; border: 1px solid var(--line); background: var(--field); color: var(--text); border-radius: 8px; padding: 8px 10px; font: 13px/1.3 var(--font-ui); }
+textarea { min-height: 64px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-visible, .drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+/* pavimentos */
+.pavs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.pav { border: 1px solid var(--line-soft); background: var(--panel-2); border-radius: 12px; padding: 12px; display: grid; gap: 10px; align-content: start; }
+.pav-head { display: flex; gap: 8px; align-items: center; }
+.pav-head .k { flex: none; font: 600 11px/1 var(--font-mono); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
+.drop { position: relative; display: grid; place-items: center; min-height: 150px; border: 1.5px dashed var(--line); border-radius: 10px; background: var(--field); color: var(--muted); font-size: 12.5px; text-align: center; padding: 10px; cursor: pointer; overflow: hidden; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop img { max-width: 100%; max-height: 220px; display: block; border-radius: 6px; background: #fff; }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pav .meta { font: 500 11px/1.3 var(--font-mono); color: var(--muted); }
+.pav-add { display: grid; place-items: center; min-height: 120px; border: 1.5px dashed var(--line); border-radius: 12px; background: transparent; color: var(--muted); cursor: pointer; font: 500 13px var(--font-ui); }
+.pav-add:hover { color: var(--text); background: var(--hover); }
+.status { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.status.erro { color: var(--danger); }
+.status.ok { color: var(--ok); }
+.bar { height: 4px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 30%; background: var(--accent); border-radius: 99px; animation: vai 1.4s ease-in-out infinite; }
+@keyframes vai { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; opacity: .5; } }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line-soft); }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 500 12.5px/1 var(--font-ui); padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+.seg button[aria-pressed='true'] { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.note { padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--accent-soft); font-size: 12.5px; }
+.alert { padding: 10px 12px; border-radius: 9px; border: 1px solid var(--danger); background: rgba(229,72,77,.1); font-size: 13px; }
+/* projetos */
+.lista { display: grid; gap: 8px; }
+.proj { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--panel-2); }
+.proj b { font-weight: 600; }
+.proj .meta { font: 500 11px/1.3 var(--font-mono); color: var(--muted); }
+.vazio { color: var(--muted); font-size: 13px; }
+/* conferência */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.kpi { border: 1px solid var(--line-soft); border-radius: 9px; padding: 9px 10px; background: var(--panel-2); }
+.kpi b { display: block; font: 600 18px/1.2 var(--font-mono); }
+.kpi span { display: block; font-size: 11.5px; color: var(--muted); }
+.conf { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.vista { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--paper); }
+.vista canvas { display: block; width: 100%; height: auto; }
+.vista-tabs { margin-bottom: 8px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.legenda i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.avisos { display: grid; gap: 6px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
+.av { font-size: 12.5px; padding: 7px 9px; border-radius: 8px; border-left: 3px solid var(--faint); background: var(--panel-2); }
+.av.erro { border-left-color: var(--danger); }
+.av.alerta { border-left-color: var(--warn); }
+.av small { display: block; font: 500 10.5px/1.2 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+details.como { margin-top: 10px; font-size: 13px; color: var(--muted); }
+details.como summary { cursor: pointer; color: var(--text); }
+code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
+@media (max-width: 860px) { .conf { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 22px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./index.html" title="Voltar ao estúdio">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x=".5" y=".5" width="27" height="27" rx="7" fill="#E0703F"/><path d="M6.5 13.2 14 7l7.5 6.2V21H6.5z" fill="none" stroke="#1C0F08" stroke-width="1.8" stroke-linejoin="round"/><path d="M11.8 21v-4.6h4.4V21" fill="none" stroke="#1C0F08" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <span><b>Planta → 3D</b><small>leitura de planta e croqui por IA</small></span>
+  </a>
+  <span class="spacer"></span>
+  <a class="link" href="./index.html">‹ Estúdio da obra</a>
+</header>
+
+<main>
+  <h1>Da planta ao modelo 3D</h1>
+  <p class="lead">Anexe a planta arquitetônica (ou um croqui com as medidas) de cada pavimento. A IA lê paredes, portas, janelas, ambientes, escadas e móveis desenhados e monta o projeto no mesmo padrão do estúdio: planta 2D com áreas, 3D, móveis e pisos, tudo editável.</p>
+
+  <section class="card" id="sec-projetos">
+    <h2>Meus projetos</h2>
+    <p class="sub">Projetos lidos por imagem ficam guardados neste navegador. O projeto da obra não é alterado.</p>
+    <div class="lista" id="lista"></div>
+  </section>
+
+  <section class="card" id="sec-novo">
+    <h2>Novo projeto</h2>
+    <p class="sub">Uma imagem por pavimento, do térreo para cima. Funciona com foto ou escaneado (PNG, JPG, WEBP) e com PDF (escolha a página). Recorte só a planta, sem carimbo, para a leitura ficar melhor.</p>
+    <div class="grid2">
+      <label class="f">Nome do projeto<input type="text" id="nome" placeholder="Ex.: Casa da Rua das Flores" maxlength="80"></label>
+      <label class="f">Unidade das cotas
+        <select id="unidade"><option value="">Descobrir pelo desenho</option><option value="m">metros (3,45)</option><option value="cm">centímetros (345)</option><option value="mm">milímetros (3450)</option></select>
+      </label>
+      <label class="f">Espessura das paredes sem cota (cm)<input type="number" id="espessura" value="15" min="5" max="60" step="1"></label>
+      <label class="f">Medida de referência (opcional)<input type="text" id="referencia" placeholder="Ex.: a frente do lote tem 10,00 m" maxlength="200"></label>
+    </div>
+    <label class="f" style="margin-top:12px">Observações para a leitura (opcional)<textarea id="obs" maxlength="1200" placeholder="Ex.: as paredes externas têm 20 cm; a garagem é aberta para a rua; a escada é em U."></textarea></label>
+
+    <h3>Pavimentos</h3>
+    <div class="pavs" id="pavs"></div>
+
+    <h3>Leitura</h3>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Qualidade da leitura">
+        <button type="button" data-q="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-q="caprichada" aria-pressed="false">Caprichada (mais lenta)</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-ler">Ler com IA</button>
+      <button type="button" class="btn" id="btn-cancelar" hidden>Cancelar</button>
+      <span class="spacer"></span>
+      <label class="btn" title="Leitura (.json) feita no chat com o Claude ou projeto exportado do estúdio">Importar .json<input type="file" id="imp" accept="application/json,.json" hidden></label>
+    </div>
+    <div id="erro-geral" class="alert" style="margin-top:12px" hidden></div>
+    <details class="como">
+      <summary>Como funciona e quanto custa</summary>
+      <p>Cada pavimento vai para o Claude (modelo Opus) por uma função do Supabase, que só aceita o dono e os editores da obra. A IA devolve as paredes pelo eixo, os vãos, os ambientes com as áreas escritas, as escadas e os móveis em milímetros; a página junta os encontros das paredes, empilha os pavimentos pelo pé-direito e confere as áreas. Cada leitura é cobrada na conta da API do Claude (uma planta de um pavimento costuma ficar em poucos centavos de dólar a algumas dezenas de centavos, conforme o tamanho e a qualidade).</p>
+      <p>Sem a leitura por IA ativada, mande a imagem da planta no chat com o Claude, peça a leitura no formato <code>leitura-planta/1</code> e importe o arquivo .json aqui.</p>
+    </details>
+  </section>
+
+  <section class="card" id="sec-conf" hidden>
+    <h2>Conferência</h2>
+    <p class="sub">O modelo (paredes, vãos e ambientes) sobre o desenho original. Confira os avisos; dá para corrigir tudo no estúdio, com o desenho por baixo da planta.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="conf">
+      <div>
+        <div class="seg vista-tabs" id="vista-tabs" role="tablist" aria-label="Pavimento"></div>
+        <div class="vista"><canvas id="vista" width="900" height="600" role="img" aria-label="Modelo lido sobre o desenho"></canvas></div>
+        <div class="legenda">
+          <span><i style="background:rgba(43,163,163,.75)"></i>paredes lidas</span>
+          <span><i style="background:#e0703f"></i>portas e janelas</span>
+          <span><i style="background:rgba(70,167,88,.25);border:1px solid #46a758"></i>ambiente fechado</span>
+          <span><i style="background:rgba(229,72,77,.2);border:1px solid #e5484d"></i>área diferente da escrita</span>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Avisos</h3>
+        <div class="avisos" id="avisos"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button type="button" class="btn btn-primary" id="btn-abrir">Abrir no estúdio</button>
+      <button type="button" class="btn" id="btn-baixar">Baixar leitura (.json)</button>
+      <button type="button" class="btn" id="btn-refazer">Ajustar e ler de novo</button>
+    </div>
+  </section>
+</main>
+
+<script src="./src/00-data.js"></script>
+<script src="./src/01-core.js"></script>
+<script src="./planta-ia.js"></script>
+<script type="module">
+const P = window.PlantaIA, DD = window.DD;
+const FN_URL = 'https://qazbyotibhqrwbuvmdza.supabase.co/functions/v1/ler-planta';
+// chave pública (anon) do projeto Supabase — a mesma de auth/sessao.js; o acesso é decidido pelo login
+const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFhemJ5b3RpYmhxcndidXZtZHphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ4MjEzNjcsImV4cCI6MjEwMDM5NzM2N30.YzlSaoUz1G2Or0hIn_yYOghbqRGSj7t1oUcIWohBnps';
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+const FORMATO = 'leitura-planta/1';
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs, kids) => {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => {
+    if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  });
+  (kids || []).forEach((c) => c && e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+  return e;
+};
+const fmtM = (mm) => (mm / 1000).toFixed(2).replace('.', ',');
+const NOMES = ['Térreo', '1º Pavimento', '2º Pavimento', '3º Pavimento', 'Cobertura'];
+
+const S = { pavs: [], qualidade: 'normal', lendo: null, resultado: null, vista: 0 };
+let uid = 0;
+const novoPav = () => ({ uid: ++uid, nome: NOMES[S.pavs.length] || S.pavs.length + 'º Pavimento', peDireito: 2.8, imagem: null, pdf: null, status: null, recebido: 0, leitura: null });
+
+// ------------------------------------------------------------------ imagens (redimensionadas para o tamanho que a IA processa)
+async function preparaDe(fonte, w0, h0) {
+  const [w, h] = P.tamanhoParaIA(w0, h0);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(fonte, 0, 0, w, h);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  return { blob, w, h, url: URL.createObjectURL(blob) };
+}
+async function carregaPdf(file) {
+  const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+  return pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+}
+async function paginaPdf(pdf, n) {
+  const page = await pdf.getPage(n);
+  const v1 = page.getViewport({ scale: 1 });
+  const vp = page.getViewport({ scale: Math.min(6, 3200 / Math.max(v1.width, v1.height)) });
+  const c = document.createElement('canvas');
+  c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return preparaDe(c, c.width, c.height);
+}
+async function escolheArquivo(pv, file) {
+  if (!file) return;
+  pv.status = { tipo: 'info', texto: 'Preparando a imagem…' };
+  desenhaPavs();
+  try {
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+      pv.pdf = { doc: await carregaPdf(file), pagina: 1, nome: file.name };
+      pv.imagem = await paginaPdf(pv.pdf.doc, 1);
+    } else {
+      pv.pdf = null;
+      const bmp = await createImageBitmap(file);
+      pv.imagem = await preparaDe(bmp, bmp.width, bmp.height);
+    }
+    pv.nomeArquivo = file.name;
+    pv.status = null;
+    pv.leitura = null;
+  } catch (e) {
+    pv.status = { tipo: 'erro', texto: 'Não foi possível abrir o arquivo: ' + (e && e.message ? e.message : e) };
+  }
+  desenhaPavs();
+}
+
+// ------------------------------------------------------------------ cartões dos pavimentos
+function desenhaPavs() {
+  const box = $('#pavs');
+  box.textContent = '';
+  S.pavs.forEach((pv, i) => {
+    const input = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,application/pdf', 'aria-label': 'Arquivo do pavimento ' + pv.nome, onchange: (e) => escolheArquivo(pv, e.target.files[0]) });
+    const drop = el('div', { class: 'drop', tabindex: '0' }, [
+      pv.imagem ? el('img', { src: pv.imagem.url, alt: 'Planta de ' + pv.nome }) : el('span', { text: 'Clique ou arraste a imagem / PDF aqui' }),
+      input,
+    ]);
+    drop.addEventListener('dragover', (e) => (e.preventDefault(), drop.classList.add('over')));
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('over');
+      escolheArquivo(pv, e.dataTransfer.files[0]);
+    });
+    drop.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), input.click()));
+    const kids = [
+      el('div', { class: 'pav-head' }, [
+        el('span', { class: 'k', text: i === 0 ? 'T' : String(i) }),
+        el('input', { type: 'text', value: pv.nome, maxlength: '60', 'aria-label': 'Nome do pavimento', oninput: (e) => (pv.nome = e.target.value) }),
+        S.pavs.length > 1 ? el('button', { type: 'button', class: 'btn btn-sm', title: 'Tirar este pavimento', 'aria-label': 'Tirar ' + pv.nome, text: '✕', onclick: () => (S.pavs.splice(i, 1), desenhaPavs()) }) : null,
+      ]),
+      drop,
+    ];
+    if (pv.imagem) kids.push(el('div', { class: 'meta', text: (pv.nomeArquivo || '') + ' · ' + pv.imagem.w + ' × ' + pv.imagem.h + ' px' }));
+    if (pv.pdf && pv.pdf.doc.numPages > 1) {
+      const sel = el('select', { 'aria-label': 'Página do PDF', onchange: async (e) => {
+        pv.pdf.pagina = +e.target.value;
+        pv.imagem = await paginaPdf(pv.pdf.doc, pv.pdf.pagina);
+        pv.leitura = null;
+        desenhaPavs();
+      } });
+      for (let n = 1; n <= pv.pdf.doc.numPages; n++) sel.appendChild(el('option', { value: n, text: 'Página ' + n, selected: n === pv.pdf.pagina }));
+      kids.push(el('label', { class: 'f' }, ['Página do PDF', sel]));
+    }
+    kids.push(el('label', { class: 'f' }, ['Pé-direito (m)', el('input', { type: 'number', min: '2', max: '6', step: '0.01', value: pv.peDireito.toFixed(2), oninput: (e) => (pv.peDireito = parseFloat(e.target.value) || 2.8) })]));
+    if (pv.status) {
+      const st = el('div', { class: 'status ' + (pv.status.tipo || '') }, [pv.status.texto]);
+      kids.push(st);
+      if (pv.status.tipo === 'lendo') kids.push(el('div', { class: 'bar' }, [el('i')]));
+    } else if (pv.leitura) kids.push(el('div', { class: 'status ok', text: 'Lido: ' + (pv.leitura.paredes || []).length + ' paredes, ' + (pv.leitura.ambientes || []).length + ' ambientes' }));
+    box.appendChild(el('div', { class: 'pav', 'data-uid': pv.uid }, kids));
+  });
+  box.appendChild(el('button', { type: 'button', class: 'pav-add', text: '+ Adicionar pavimento', onclick: () => (S.pavs.push(novoPav()), desenhaPavs()) }));
+}
+
+// ------------------------------------------------------------------ leitura (função ler-planta, resposta em fluxo)
+const blobBase64 = (blob) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result).split(',')[1]);
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(blob);
+});
+async function token() {
+  if (!window.projetoAuth) throw new Error('Entre no site (login da obra) para usar a leitura por IA.');
+  const a = await window.projetoAuth.ready;
+  if (!a || !a.client) throw new Error('Entre no site (login da obra) para usar a leitura por IA.');
+  const { data } = await a.client.auth.getSession();
+  const t = data && data.session && data.session.access_token;
+  if (!t) throw new Error('Sessão expirada: entre de novo no site.');
+  return t;
+}
+function dicas() {
+  const esp = parseFloat($('#espessura').value);
+  return { unidade: $('#unidade').value || null, espessura: esp > 0 ? Math.round(esp * 10) : null, referencia: $('#referencia').value || null, observacoes: $('#obs').value || null };
+}
+async function lePavimento(pv, tk, sinal) {
+  const inicio = Date.now();
+  const tique = setInterval(() => {
+    pv.status = { tipo: 'lendo', texto: 'Lendo… ' + Math.round((Date.now() - inicio) / 1000) + ' s' + (pv.recebido ? ' · ' + Math.round(pv.recebido / 1000) + ' mil caracteres' : ' · analisando o desenho') };
+    atualizaStatus(pv);
+  }, 1000);
+  try {
+    const res = await fetch(FN_URL, {
+      method: 'POST', signal: sinal,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk, apikey: SB_ANON },
+      body: JSON.stringify({ pavimento: pv.nome, arquivo: { tipo: 'imagem', media_type: 'image/jpeg', dados: await blobBase64(pv.imagem.blob), largura: pv.imagem.w, altura: pv.imagem.h }, dicas: dicas(), qualidade: S.qualidade }),
+    });
+    if (!res.ok) {
+      let j = null;
+      try { j = await res.json(); } catch (e) { /* sem corpo */ }
+      throw new Error((j && j.mensagem) || (res.status === 404 ? 'A função ler-planta ainda não foi publicada no Supabase.' : 'Erro ' + res.status + ' na função de leitura.'));
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = '', fim = null;
+    pv.recebido = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let k;
+      while ((k = buf.indexOf('\n\n')) >= 0) {
+        const bloco = buf.slice(0, k);
+        buf = buf.slice(k + 2);
+        bloco.split('\n').forEach((ln) => {
+          if (!ln.startsWith('data: ')) return;
+          const ev = JSON.parse(ln.slice(6));
+          if (ev.t) pv.recebido += ev.t.length;
+          if (ev.erro) throw new Error(ev.mensagem || ev.erro);
+          if (ev.fim) fim = ev;
+        });
+      }
+    }
+    if (!fim) throw new Error('A conexão caiu antes do fim da leitura (a função tem até 150 s). Tente a leitura Normal ou uma imagem recortada só na planta.');
+    return JSON.parse(fim.texto);
+  } finally {
+    clearInterval(tique);
+  }
+}
+function atualizaStatus(pv) {
+  const card = document.querySelector('.pav[data-uid="' + pv.uid + '"] .status');
+  if (card) card.textContent = pv.status.texto;
+  else desenhaPavs();
+}
+async function lerTudo() {
+  const falta = S.pavs.filter((p) => !p.imagem);
+  if (falta.length) return mostraErro('Anexe a imagem de: ' + falta.map((p) => p.nome).join(', ') + '.');
+  mostraErro(null);
+  let tk;
+  try {
+    tk = await token();
+  } catch (e) {
+    return mostraErro(e.message);
+  }
+  const ctrl = new AbortController();
+  S.lendo = ctrl;
+  $('#btn-ler').disabled = true;
+  $('#btn-cancelar').hidden = false;
+  const pend = S.pavs.filter((p) => !p.leitura);
+  pend.forEach((p) => (p.status = { tipo: 'lendo', texto: 'Enviando…' }));
+  desenhaPavs();
+  await Promise.all(pend.map(async (pv) => {
+    try {
+      pv.leitura = await lePavimento(pv, tk, ctrl.signal);
+      pv.status = null;
+    } catch (e) {
+      pv.status = { tipo: 'erro', texto: e.name === 'AbortError' ? 'Cancelado.' : e.message };
+    }
+  }));
+  S.lendo = null;
+  $('#btn-ler').disabled = false;
+  $('#btn-cancelar').hidden = true;
+  desenhaPavs();
+  if (S.pavs.every((p) => p.leitura)) monta();
+  else mostraErro('Algum pavimento não foi lido. Os já lidos ficam guardados: clique em "Ler com IA" para tentar só os que faltam.');
+}
+
+// ------------------------------------------------------------------ montagem e conferência
+function monta() {
+  const leituras = S.pavs.map((pv) => ({ leitura: pv.leitura, nome: pv.nome, peDireito: Math.round(pv.peDireito * 1000), imagem: pv.imagem ? { w: pv.imagem.w, h: pv.imagem.h } : null }));
+  const r = P.paraDoc(leituras, { nome: $('#nome').value || 'Projeto da imagem', espessura: dicas().espessura });
+  r.avisos = r.avisos.concat(P.conferir(r.doc, DD));
+  S.resultado = r;
+  S.vista = 0;
+  mostraConferencia();
+}
+function mostraConferencia() {
+  const r = S.resultado;
+  $('#sec-conf').hidden = false;
+  const k = $('#kpis');
+  k.textContent = '';
+  [['pavimentos', r.resumo.pavimentos], ['paredes', r.resumo.paredes], ['portas e janelas', r.resumo.aberturas], ['ambientes', r.resumo.ambientes], ['móveis', r.resumo.moveis], ['avisos', r.avisos.filter((a) => a.nivel !== 'nota').length]].forEach(([t, v]) => k.appendChild(el('div', { class: 'kpi' }, [el('b', { text: String(v) }), el('span', { text: t })])));
+  const tabs = $('#vista-tabs');
+  tabs.textContent = '';
+  r.doc.floors.forEach((f, i) => tabs.appendChild(el('button', { type: 'button', role: 'tab', 'aria-pressed': String(i === S.vista), 'aria-selected': String(i === S.vista), text: f.name, onclick: () => ((S.vista = i), mostraConferencia()) })));
+  const av = $('#avisos');
+  av.textContent = '';
+  const ordem = { erro: 0, alerta: 1, nota: 2 };
+  const lista = r.avisos.slice().sort((a, b) => ordem[a.nivel] - ordem[b.nivel]);
+  if (!lista.length) av.appendChild(el('div', { class: 'av', text: 'Nenhum aviso: os ambientes fecharam e as áreas conferem.' }));
+  lista.forEach((a) => av.appendChild(el('div', { class: 'av ' + a.nivel }, [el('small', { text: (a.nivel === 'erro' ? 'Erro' : a.nivel === 'alerta' ? 'Atenção' : 'Nota') + (a.pav ? ' · ' + a.pav : '') }), a.texto])));
+  desenhaVista();
+  $('#sec-conf').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function desenhaVista() {
+  const r = S.resultado, doc = r.doc, f = doc.floors[S.vista];
+  if (!f) return;
+  const pv = S.pavs[S.vista], plano = r.planos[f.id], img = pv && pv.imagem && plano ? pv.imagem : null;
+  const cv = $('#vista'), ctx = cv.getContext('2d');
+  const W = Math.min(1600, Math.max(600, cv.parentElement.clientWidth * (window.devicePixelRatio || 1)));
+  const ws = doc.walls.filter((w) => w.floor === f.id);
+  // mm → px do canvas
+  let toPx, H;
+  if (img) {
+    const k = W / img.w;
+    H = Math.round(img.h * k);
+    toPx = (p) => ({ x: ((p.x - plano.ox) / plano.sx) * k, y: ((p.y - plano.oy) / plano.sy) * k });
+  } else {
+    const xs = ws.flatMap((w) => [w.a.x, w.b.x]), ys = ws.flatMap((w) => [w.a.y, w.b.y]);
+    const x0 = Math.min(...xs, 0) - 500, x1 = Math.max(...xs, 1000) + 500, y0 = Math.min(...ys, 0) - 500, y1 = Math.max(...ys, 1000) + 500;
+    const k = W / (x1 - x0);
+    H = Math.round((y1 - y0) * k);
+    toPx = (p) => ({ x: (p.x - x0) * k, y: (p.y - y0) * k });
+  }
+  cv.width = W; cv.height = H;
+  ctx.fillStyle = '#f3efe6';
+  ctx.fillRect(0, 0, W, H);
+  const desenha = (im) => {
+    if (im) {
+      ctx.globalAlpha = 0.75;
+      ctx.drawImage(im, 0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+    const kpx = toPx({ x: 1000, y: 0 }).x - toPx({ x: 0, y: 0 }).x; // px por metro
+    const poly = (pts) => {
+      ctx.beginPath();
+      pts.forEach((p, i) => { const q = toPx(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+      ctx.closePath();
+    };
+    let rooms = [];
+    try { rooms = DD.rooms.compute(doc, f.id); } catch (e) { rooms = []; }
+    rooms.forEach((rm) => {
+      if (rm.open || !rm.outer) return;
+      const ruim = rm.planArea && Math.abs(rm.area - rm.planArea) / rm.planArea > 0.05;
+      poly(rm.outer);
+      ctx.fillStyle = ruim ? 'rgba(229,72,77,.2)' : 'rgba(70,167,88,.18)';
+      ctx.fill();
+    });
+    ws.forEach((w) => {
+      poly(DD.geom.wallPolygon(w));
+      ctx.fillStyle = w.kind === 'muro' || w.kind === 'railing' ? 'rgba(43,163,163,.45)' : 'rgba(43,163,163,.75)';
+      ctx.fill();
+    });
+    doc.openings.forEach((o) => {
+      const w = ws.find((x) => x.id === o.wall);
+      if (!w) return;
+      const fr = DD.geom.openingFrame(w, o), a = toPx(fr.start), b = toPx(fr.end);
+      ctx.strokeStyle = '#e0703f';
+      ctx.lineWidth = Math.max(3, (w.thick / 1000) * kpx * 0.8);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+    doc.stairs.filter((s) => s.floor === f.id).forEach((s) => {
+      const a = toPx({ x: s.x, y: s.y }), b = toPx({ x: s.x + s.length, y: s.y + s.width });
+      ctx.strokeStyle = '#7a4fa0'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); ctx.setLineDash([]);
+    });
+    const fs = Math.max(11, Math.min(18, W / 70));
+    ctx.textAlign = 'center';
+    rooms.forEach((rm) => {
+      const c = toPx({ x: rm.labelX, y: rm.labelY });
+      const l1 = rm.name, l2 = rm.open ? 'não fechou' : rm.area.toFixed(2).replace('.', ',') + ' m²' + (rm.planArea ? ' (planta ' + rm.planArea.toFixed(2).replace('.', ',') + ')' : '');
+      ctx.font = '600 ' + fs + 'px "Space Grotesk", sans-serif';
+      const wd = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width * 0.85) + 10;
+      ctx.fillStyle = 'rgba(255,253,249,.88)';
+      ctx.fillRect(c.x - wd / 2, c.y - fs * 1.15, wd, fs * 2.3);
+      ctx.fillStyle = '#1f1d1a';
+      ctx.fillText(l1, c.x, c.y);
+      ctx.font = '500 ' + fs * 0.8 + 'px "JetBrains Mono", monospace';
+      ctx.fillStyle = rm.open ? '#c4373b' : '#4a4339';
+      ctx.fillText(l2, c.x, c.y + fs);
+    });
+  };
+  if (img) {
+    const im = new Image();
+    im.onload = () => desenha(im);
+    im.src = img.url;
+  } else desenha(null);
+}
+
+// ------------------------------------------------------------------ abrir, baixar, importar
+async function abrirNoEstudio() {
+  const r = S.resultado;
+  if (!r) return;
+  const doc = Object.assign({}, r.doc, { meta: Object.assign({}, r.doc.meta, { name: $('#nome').value || r.doc.meta.name }) });
+  let id;
+  try {
+    id = P.biblioteca.criar(doc, r.planos);
+  } catch (e) {
+    return mostraErro('Não foi possível guardar o projeto neste navegador (armazenamento cheio ou bloqueado).');
+  }
+  try {
+    await Promise.all(doc.floors.map((f, i) => (S.pavs[i] && S.pavs[i].imagem && r.planos[f.id] ? P.imagens.salvar(id, f.id, S.pavs[i].imagem.blob) : null)));
+  } catch (e) {
+    console.warn('imagens não guardadas', e);
+  }
+  location.href = './index.html?projeto=' + encodeURIComponent(id);
+}
+function baixa(obj, nome) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' })), download: nome });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+function baixarLeitura() {
+  baixa({ formato: FORMATO, nome: $('#nome').value || '', pavimentos: S.pavs.map((p) => ({ nome: p.nome, peDireito: Math.round(p.peDireito * 1000), imagem: p.imagem ? { w: p.imagem.w, h: p.imagem.h } : null, leitura: p.leitura })) }, 'leitura-planta.json');
+}
+async function importar(file) {
+  if (!file) return;
+  let j;
+  try {
+    j = JSON.parse(await file.text());
+  } catch (e) {
+    return mostraErro('O arquivo não é um JSON válido.');
+  }
+  mostraErro(null);
+  if (j && Array.isArray(j.floors) && Array.isArray(j.walls)) {
+    // projeto exportado do estúdio
+    const doc = DD.persist.validate(j);
+    if (!doc) return mostraErro('O arquivo parece um projeto do estúdio, mas não passou na validação.');
+    const id = P.biblioteca.criar(doc, {});
+    location.href = './index.html?projeto=' + encodeURIComponent(id);
+    return;
+  }
+  const pavs = j && j.formato === FORMATO ? j.pavimentos : Array.isArray(j) ? j.map((l) => ({ leitura: l })) : j && j.paredes ? [{ leitura: j }] : null;
+  if (!pavs || !pavs.length || !pavs.every((p) => p && p.leitura && Array.isArray(p.leitura.paredes))) return mostraErro('O arquivo não tem uma leitura de planta (formato ' + FORMATO + ').');
+  if (j.nome && !$('#nome').value) $('#nome').value = j.nome;
+  while (S.pavs.length < pavs.length) S.pavs.push(novoPav());
+  pavs.forEach((p, i) => {
+    const pv = S.pavs[i];
+    pv.leitura = JSON.parse(JSON.stringify(p.leitura));
+    if (p.nome) pv.nome = p.nome;
+    if (p.peDireito) pv.peDireito = p.peDireito / 1000;
+    // calibração feita sobre outra versão da imagem: reescala os pixels para a imagem anexada aqui
+    const c = pv.leitura.calibracao;
+    if (c && p.imagem && pv.imagem && p.imagem.w && (p.imagem.w !== pv.imagem.w || p.imagem.h !== pv.imagem.h)) {
+      const kx = pv.imagem.w / p.imagem.w, ky = pv.imagem.h / p.imagem.h;
+      ['a', 'b'].forEach((q) => c[q] && ((c[q].px_x *= kx), (c[q].px_y *= ky)));
+    }
+    pv.status = null;
+  });
+  S.pavs.length = pavs.length;
+  desenhaPavs();
+  monta();
+}
+
+// ------------------------------------------------------------------ meus projetos
+function desenhaLista() {
+  const box = $('#lista'), lista = P.biblioteca.listar();
+  box.textContent = '';
+  if (!lista.length) return box.appendChild(el('p', { class: 'vazio', text: 'Nenhum projeto ainda. Anexe uma planta abaixo para criar o primeiro.' }));
+  lista.forEach((p) => {
+    const dt = new Date(p.atualizado || p.criado);
+    box.appendChild(el('div', { class: 'proj' }, [
+      el('div', null, [el('b', { text: p.nome }), el('div', { class: 'meta', text: p.pavimentos + ' pavimento(s) · ' + dt.toLocaleDateString('pt-BR') })]),
+      el('span', { class: 'spacer' }),
+      el('a', { class: 'btn btn-sm btn-primary', href: './index.html?projeto=' + encodeURIComponent(p.id), text: 'Abrir no estúdio' }),
+      el('button', { type: 'button', class: 'btn btn-sm', text: 'Exportar .json', onclick: () => { const r = P.biblioteca.ler(p.id); if (r) baixa(r.doc, (p.nome || 'projeto').replace(/[^\w\-]+/g, '-') + '.json'); } }),
+      el('button', { type: 'button', class: 'btn btn-sm btn-danger', text: 'Apagar', onclick: async () => {
+        if (!confirm('Apagar o projeto "' + p.nome + '" deste navegador? Não dá para desfazer.')) return;
+        await P.biblioteca.apagar(p.id);
+        desenhaLista();
+      } }),
+    ]));
+  });
+}
+
+function mostraErro(t) {
+  const e = $('#erro-geral');
+  e.hidden = !t;
+  e.textContent = t || '';
+}
+
+document.querySelectorAll('.seg [data-q]').forEach((b) => b.addEventListener('click', () => {
+  S.qualidade = b.dataset.q;
+  document.querySelectorAll('.seg [data-q]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+}));
+$('#btn-ler').addEventListener('click', () => {
+  S.pavs.forEach((p) => p.status && p.status.tipo === 'erro' && (p.status = null));
+  lerTudo();
+});
+$('#btn-cancelar').addEventListener('click', () => S.lendo && S.lendo.abort());
+$('#btn-abrir').addEventListener('click', abrirNoEstudio);
+$('#btn-baixar').addEventListener('click', baixarLeitura);
+$('#btn-refazer').addEventListener('click', () => {
+  S.pavs.forEach((p) => (p.leitura = null));
+  desenhaPavs();
+  $('#sec-novo').scrollIntoView({ behavior: 'smooth' });
+});
+$('#imp').addEventListener('change', (e) => (importar(e.target.files[0]), (e.target.value = '')));
+window.addEventListener('resize', () => S.resultado && !$('#sec-conf').hidden && desenhaVista());
+
+S.pavs.push(novoPav());
+desenhaPavs();
+desenhaLista();
+window.__plantaIA = { S, monta, importar }; // usado pelos testes de tela
+</script>
+</body>
+</html>

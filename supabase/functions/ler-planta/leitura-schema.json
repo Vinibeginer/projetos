@@ -1,0 +1,554 @@
+{
+ "type": "object",
+ "properties": {
+  "pavimento": {
+   "type": "string",
+   "description": "nome do pavimento como escrito na prancha (ex.: Térreo, Pavimento superior)"
+  },
+  "unidade_cotas": {
+   "type": "string",
+   "enum": [
+    "m",
+    "cm",
+    "mm",
+    "sem_cotas"
+   ],
+   "description": "unidade em que as cotas estão escritas no desenho (a resposta é sempre em mm)"
+  },
+  "origem": {
+   "type": "string",
+   "enum": [
+    "lote",
+    "contorno"
+   ],
+   "description": "lote = (0,0) no canto superior esquerdo do lote/terreno desenhado; contorno = (0,0) no canto superior esquerdo do retângulo que envolve as faces externas das paredes externas"
+  },
+  "lote": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "largura": {
+       "type": "number"
+      },
+      "profundidade": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "largura",
+      "profundidade"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "dimensões do lote em mm, se as divisas estiverem desenhadas ou cotadas"
+  },
+  "pe_direito": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "description": "pé-direito livre em mm, se estiver escrito (corte, nota ou legenda)"
+  },
+  "calibracao": {
+   "type": "object",
+   "properties": {
+    "a": {
+     "type": "object",
+     "properties": {
+      "px_x": {
+       "type": "number",
+       "description": "coluna do ponto na imagem, em pixels"
+      },
+      "px_y": {
+       "type": "number",
+       "description": "linha do ponto na imagem, em pixels"
+      },
+      "x": {
+       "type": "number",
+       "description": "mesmo ponto no sistema da planta, mm"
+      },
+      "y": {
+       "type": "number",
+       "description": "mesmo ponto no sistema da planta, mm"
+      }
+     },
+     "required": [
+      "px_x",
+      "px_y",
+      "x",
+      "y"
+     ],
+     "additionalProperties": false
+    },
+    "b": {
+     "type": "object",
+     "properties": {
+      "px_x": {
+       "type": "number",
+       "description": "coluna do ponto na imagem, em pixels"
+      },
+      "px_y": {
+       "type": "number",
+       "description": "linha do ponto na imagem, em pixels"
+      },
+      "x": {
+       "type": "number",
+       "description": "mesmo ponto no sistema da planta, mm"
+      },
+      "y": {
+       "type": "number",
+       "description": "mesmo ponto no sistema da planta, mm"
+      }
+     },
+     "required": [
+      "px_x",
+      "px_y",
+      "x",
+      "y"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "a",
+    "b"
+   ],
+   "additionalProperties": false,
+   "description": "dois pontos bem afastados (de preferência cantos externos opostos da construção) com a posição em pixels na imagem e em mm na planta"
+  },
+  "paredes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "identificador curto e único (p1, p2, …)"
+     },
+     "x1": {
+      "type": "number"
+     },
+     "y1": {
+      "type": "number"
+     },
+     "x2": {
+      "type": "number"
+     },
+     "y2": {
+      "type": "number"
+     },
+     "espessura": {
+      "type": "number",
+      "description": "mm (ex.: 150 interna, 200 externa)"
+     },
+     "tipo": {
+      "type": "string",
+      "enum": [
+       "externa",
+       "interna",
+       "muro",
+       "guarda_corpo"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "x1",
+     "y1",
+     "x2",
+     "y2",
+     "espessura",
+     "tipo"
+    ],
+    "additionalProperties": false
+   },
+   "description": "eixos das paredes em mm; paredes que se encontram têm exatamente o mesmo ponto de encontro"
+  },
+  "aberturas": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "parede": {
+      "type": "string",
+      "description": "id da parede onde fica o vão"
+     },
+     "tipo": {
+      "type": "string",
+      "enum": [
+       "porta",
+       "janela",
+       "portao"
+      ]
+     },
+     "estilo": {
+      "type": "string",
+      "enum": [
+       "giro",
+       "giro_2_folhas",
+       "correr",
+       "correr_4_folhas",
+       "portao_abrir",
+       "portao_correr",
+       "janela_correr",
+       "maxim_ar",
+       "fixa_maxim_ar",
+       "pivotante"
+      ]
+     },
+     "centro": {
+      "type": "number",
+      "description": "distância em mm da ponta 1 (x1,y1) da parede até o centro do vão"
+     },
+     "largura": {
+      "type": "number"
+     },
+     "altura": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "altura do vão em mm, se indicada"
+     },
+     "peitoril": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "peitoril em mm (janelas), se indicado"
+     },
+     "codigo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "código do quadro de esquadrias (P1, J2…), se houver"
+     },
+     "lado": {
+      "type": "string",
+      "enum": [
+       "esquerda",
+       "direita"
+      ],
+      "description": "lado da parede para onde a folha abre ou o ambiente que ela serve, olhando da ponta 1 para a ponta 2"
+     },
+     "dobradica": {
+      "type": "string",
+      "enum": [
+       "inicio",
+       "fim"
+      ],
+      "description": "ponta do vão onde fica a dobradiça (inicio = mais perto da ponta 1)"
+     }
+    },
+    "required": [
+     "parede",
+     "tipo",
+     "estilo",
+     "centro",
+     "largura",
+     "altura",
+     "peitoril",
+     "codigo",
+     "lado",
+     "dobradica"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "ambientes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "nome": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number",
+      "description": "ponto bem dentro do ambiente, mm"
+     },
+     "y": {
+      "type": "number"
+     },
+     "area_m2": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "área escrita na planta, se houver"
+     },
+     "piso": {
+      "type": "string",
+      "enum": [
+       "porcelanato",
+       "ceramica",
+       "madeira",
+       "madeiraEscura",
+       "vinilico",
+       "marmore",
+       "ladrilho",
+       "cimento",
+       "concreto",
+       "carpete",
+       "ceramicaExt",
+       "deck"
+      ],
+      "description": "revestimento provável: banheiros e áreas de serviço cerâmica, áreas externas ceramicaExt, garagem concreto, quartos madeira, salas porcelanato"
+     },
+     "externo": {
+      "type": "boolean",
+      "description": "true para quintal, varanda descoberta, garagem aberta e afins"
+     }
+    },
+    "required": [
+     "nome",
+     "x",
+     "y",
+     "area_m2",
+     "piso",
+     "externo"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "divisorias": {
+   "type": "array",
+   "description": "linhas imaginárias entre ambientes integrados que não têm parede entre eles (ex.: sala e cozinha integradas, frente aberta da garagem), com as pontas sobre os eixos das paredes, em mm",
+   "items": {
+    "type": "object",
+    "properties": {
+     "x1": {
+      "type": "number"
+     },
+     "y1": {
+      "type": "number"
+     },
+     "x2": {
+      "type": "number"
+     },
+     "y2": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "x1",
+     "y1",
+     "x2",
+     "y2"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "escadas": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "tipo": {
+      "type": "string",
+      "enum": [
+       "U",
+       "reta",
+       "L",
+       "outra"
+      ]
+     },
+     "x0": {
+      "type": "number"
+     },
+     "y0": {
+      "type": "number"
+     },
+     "x1": {
+      "type": "number"
+     },
+     "y1": {
+      "type": "number"
+     },
+     "degraus": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "número de degraus desenhados, se der para contar"
+     },
+     "sobe_para": {
+      "type": "string",
+      "enum": [
+       "direita",
+       "esquerda",
+       "cima",
+       "baixo"
+      ],
+      "description": "direção do primeiro lance, no desenho"
+     }
+    },
+    "required": [
+     "tipo",
+     "x0",
+     "y0",
+     "x1",
+     "y1",
+     "degraus",
+     "sobe_para"
+    ],
+    "additionalProperties": false
+   },
+   "description": "retângulo envolvente de cada escada em mm"
+  },
+  "moveis": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "tipo": {
+      "type": "string",
+      "enum": [
+       "sofa3",
+       "sofa2",
+       "sofaL",
+       "armchair",
+       "coffeeTable",
+       "sideTable",
+       "tvUnit",
+       "bookshelf",
+       "floorLamp",
+       "dining4",
+       "dining6",
+       "dining8",
+       "roundTable",
+       "chair",
+       "sideboard",
+       "bedQueen",
+       "bedDouble",
+       "bedSingle",
+       "nightstand",
+       "wardrobe",
+       "dresser",
+       "desk",
+       "officeChair",
+       "closetIsland",
+       "armarioGesso",
+       "kitchenSink",
+       "counter",
+       "stove",
+       "fridge",
+       "upperCabinet",
+       "island",
+       "washer",
+       "tanque",
+       "shelves",
+       "toilet",
+       "basin",
+       "shower",
+       "bathtub",
+       "car",
+       "bbq",
+       "outdoorTable",
+       "lounger",
+       "outdoorSofa",
+       "planter",
+       "bike",
+       "rug",
+       "plant"
+      ]
+     },
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "rot": {
+      "type": "number",
+      "description": "graus no sentido horário; 0 = encosto/fundo do móvel voltado para cima no desenho"
+     },
+     "largura": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "mm, se der para medir"
+     },
+     "profundidade": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "tipo",
+     "x",
+     "y",
+     "rot",
+     "largura",
+     "profundidade"
+    ],
+    "additionalProperties": false
+   },
+   "description": "móveis e louças desenhados na planta (centro do móvel em mm)"
+  },
+  "duvidas": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "cotas ilegíveis, medidas inferidas e qualquer suposição feita"
+  }
+ },
+ "required": [
+  "pavimento",
+  "unidade_cotas",
+  "origem",
+  "lote",
+  "pe_direito",
+  "calibracao",
+  "paredes",
+  "aberturas",
+  "ambientes",
+  "divisorias",
+  "escadas",
+  "moveis",
+  "duvidas"
+ ],
+ "additionalProperties": false
+}

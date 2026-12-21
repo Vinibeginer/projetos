@@ -1176,10 +1176,10 @@
   }
   const LS_KEY = 'dd.decor.casa.v1';
   DD.persist = {
-    key: LS_KEY,
+    key: LS_KEY, // projeto avulso (95-avulso.js) troca a chave: cada projeto salva no seu lugar
     save(doc) {
       try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ savedAt: new Date().toISOString(), doc }));
+        localStorage.setItem(DD.persist.key, JSON.stringify({ savedAt: new Date().toISOString(), doc }));
         return true;
       } catch (e) {
         console.warn('save failed', e);
@@ -1188,7 +1188,7 @@
     },
     load() {
       try {
-        const raw = localStorage.getItem(LS_KEY);
+        const raw = localStorage.getItem(DD.persist.key);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         const doc = DD.persist.validate(parsed && parsed.doc);
@@ -1200,7 +1200,7 @@
     },
     clear() {
       try {
-        localStorage.removeItem(LS_KEY);
+        localStorage.removeItem(DD.persist.key);
       } catch (e) {
         /* storage unavailable */
       }
