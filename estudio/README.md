@@ -44,9 +44,13 @@ Base do estúdio: repositório [infosetecinco/estudio-decoracao-casa](https://gi
 App para **outros projetos** (não mexe no projeto da obra): anexa-se a planta arquitetônica ou um croqui cotado de cada
 pavimento (PNG, JPG, WEBP ou PDF) e a leitura de paredes, portas, janelas, ambientes, escadas e móveis; o resultado vira um
 documento no mesmo formato de `src/00-data.js` e abre no estúdio (2D, áreas, 3D, móveis, pisos — tudo editável).
-- **Leitura:** sem custo — a leitura no formato `leitura-planta/1` (esquema `supabase/functions/ler-planta/leitura-schema.json`,
-  instruções em `prompt.ts`) é feita no chat com o Claude e importada em **Importar leitura (.json)**. A função `ler-planta`
-  publicada no Supabase está desligada (não chama a API e não gera cobrança).
+- **Leitura com o Claude de quem usa:** o app também roda como Artifact do claude.ai
+  (`python3 tools/build-artifact.py <pasta>` gera `app.html` + `estudio.html`; capacidades `sample` com imagens e
+  `downloads`). Lá o botão **Ler com o meu Claude** manda cada pavimento para o Claude da conta de quem está usando
+  (o plano da pessoa, sem chave de API e sem custo para o dono). O pedido e o esquema da resposta (`leitura-planta/1`)
+  ficam em `planta-leitura.js`; a imagem vai em até ~1,15 MP para a calibração em pixels valer.
+- **Sem o claude.ai:** a mesma leitura feita num chat é importada em **Importar leitura (.json)**. A função `ler-planta`
+  do Supabase está desligada (não chama a API e não gera cobrança).
 - **Conversão** (`planta-ia.js`, `PlantaIA.paraDoc`): endireita e liga as pontas das paredes, cria divisórias de ambientes
   integrados, numera o quadro de esquadrias, converte escada em U, calibra a imagem e confere as áreas escritas
   (`conferir`). Testes: `node tools/test-planta-ia.js` (a casa da obra é "lida" com ruído e tem de fechar os 19 ambientes).

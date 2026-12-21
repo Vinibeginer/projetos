@@ -160,12 +160,17 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
 
     <h3>Leitura</h3>
     <div class="row">
-      <label class="btn btn-primary" title="Leitura (.json) feita no chat com o Claude ou projeto exportado do estúdio">Importar leitura (.json)<input type="file" id="imp" accept="application/json,.json" hidden></label>
+      <button type="button" class="btn btn-primary" id="btn-claude" hidden>Ler com o meu Claude</button>
+      <button type="button" class="btn" id="btn-parar" hidden>Parar</button>
+      <span class="spacer"></span>
+      <label class="btn" title="Leitura (.json) feita no chat com o Claude ou projeto exportado do estúdio">Importar leitura (.json)<input type="file" id="imp" accept="application/json,.json" hidden></label>
     </div>
     <div id="erro-geral" class="alert" style="margin-top:12px" hidden></div>
+    <p class="sub" id="claude-nota" style="margin:10px 0 0">A leitura com o seu Claude funciona quando este app é aberto pelo link do claude.ai (com a sua conta Claude). Aqui, importe uma leitura feita no chat.</p>
     <details class="como">
-      <summary>Como funciona (sem custo)</summary>
-      <p>Mande a imagem da planta no chat com o Claude, peça a leitura no formato <code>leitura-planta/1</code> e importe o arquivo .json aqui. A página junta os encontros das paredes, empilha os pavimentos pelo pé-direito, confere as áreas e abre o projeto no estúdio. Nada aqui usa serviço pago.</p>
+      <summary>Como funciona</summary>
+      <p><b>Com o seu Claude:</b> cada pavimento vai para o Claude da conta de quem está usando o app (o plano de cada pessoa, sem chave de API e sem custo para o dono do app). Na primeira leitura o claude.ai pede permissão para o app usar o seu Claude e enviar a imagem. Leva de meio minuto a uns dois minutos por pavimento; o resultado pode variar de uma leitura para outra.</p>
+      <p><b>Pelo chat:</b> Mande a imagem da planta no chat com o Claude, peça a leitura no formato <code>leitura-planta/1</code> e importe o arquivo .json aqui. A página junta os encontros das paredes, empilha os pavimentos pelo pé-direito, confere as áreas e abre o projeto no estúdio. Nada aqui usa serviço pago.</p>
     </details>
   </section>
 
@@ -200,8 +205,11 @@ code { font: 12px var(--font-mono); background: var(--panel-2); padding: 1px 5px
 <script src="./src/00-data.js"></script>
 <script src="./src/01-core.js"></script>
 <script src="./planta-ia.js"></script>
+<script src="./planta-leitura.js"></script>
 <script type="module">
-const P = window.PlantaIA, DD = window.DD;
+const P = window.PlantaIA, DD = window.DD, PL = window.PlantaLeitura;
+// no Artifact do claude.ai o estúdio é o arquivo estudio.html (window.PLANTA_ESTUDIO); no site, index.html
+const ESTUDIO = window.PLANTA_ESTUDIO || './index.html';
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const FORMATO = 'leitura-planta/1';
 const $ = (s) => document.querySelector(s);
@@ -224,7 +232,8 @@ const novoPav = () => ({ uid: ++uid, nome: NOMES[S.pavs.length] || S.pavs.length
 
 // ------------------------------------------------------------------ imagens (redimensionadas para o tamanho que a IA processa)
 async function preparaDe(fonte, w0, h0) {
-  const [w, h] = P.tamanhoParaIA(w0, h0);
+  // até ~1,15 MP (blocos de 28 px): o Claude do claude.ai recebe a imagem neste tamanho, então a calibração em pixels vale
+  const [w, h] = P.tamanhoParaIA(w0, h0, 2576, 1466);
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const ctx = c.getContext('2d');
@@ -325,6 +334,88 @@ function desenhaPavs() {
 function dicas() {
   const esp = parseFloat($('#espessura').value);
   return { unidade: $('#unidade').value || null, espessura: esp > 0 ? Math.round(esp * 10) : null, referencia: $('#referencia').value || null, observacoes: $('#obs').value || null };
+}
+
+// ------------------------------------------------------------------ leitura com o Claude de quem usa (Artifact do claude.ai)
+// claude.use('sample') só existe dentro do claude.ai; a chamada usa a conta e o plano de quem está vendo o app.
+let SAMPLE = null;
+(async () => {
+  try {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    const s = await window.claude.use('sample');
+    if (!s) return;
+    const lim = await s.limits().catch(() => null);
+    if (!lim || !lim.images) return;
+    SAMPLE = s;
+    $('#btn-claude').hidden = false;
+    $('#claude-nota').textContent = 'A leitura usa o Claude da sua conta (o seu plano). Na primeira vez o claude.ai pede permissão para o app usar o seu Claude e enviar as imagens.';
+  } catch (e) { /* fora do claude.ai: só a importação */ }
+})();
+const ERRO_CLAUDE = {
+  not_granted: 'Sem permissão para usar o seu Claude neste app. Recarregue a página e permita para ler a planta.',
+  sampling_disabled: 'O Claude não está disponível para esta conta.',
+  rate_limited: 'Limite de uso do seu Claude atingido por agora. Tente de novo mais tarde.',
+  session_expired: 'Sua sessão do claude.ai expirou: entre de novo e recarregue.',
+  image_rejected: 'O Claude não aceitou esta imagem. Tente outro arquivo (PNG ou JPG).',
+  images_unavailable: 'Esta tela não consegue enviar imagens ao Claude.',
+  refused: 'O Claude recusou ler este desenho.',
+  invalid_json: 'A resposta veio fora do formato. Tente ler de novo.',
+  empty_completion: 'O Claude não respondeu nada. Tente de novo.',
+  prompt_too_large: 'O pedido ficou grande demais.',
+};
+const msgClaude = (e) => (e && e.code === 'cancelled' ? 'Parado.' : (e && ERRO_CLAUDE[e.code]) || 'Falha na leitura (' + ((e && (e.code || e.message)) || e) + '). Tente de novo.');
+async function lePavimentoClaude(pv, sinal) {
+  const inicio = Date.now();
+  let escritos = 0;
+  const tique = setInterval(() => {
+    const s = Math.round((Date.now() - inicio) / 1000);
+    pv.status = { tipo: 'lendo', texto: (escritos ? 'Escrevendo a leitura… ' + Math.round(escritos / 100) / 10 + ' mil caracteres' : 'O Claude está analisando o desenho…') + ' · ' + s + ' s' };
+    atualizaStatus(pv);
+  }, 1000);
+  try {
+    const v = await SAMPLE.json(PL.textoCompleto(pv.nome, pv.imagem.w, pv.imagem.h, dicas()), {
+      images: [pv.imagem.blob], modelTier: 'complex', signal: sinal,
+      onText: ({ text }) => { escritos = text.length; },
+    });
+    const n = PL.normaliza(v);
+    if (!n.leitura || !n.leitura.paredes.length) throw { code: 'sem_paredes', message: n.problemas.join(' ') };
+    return n.leitura;
+  } finally {
+    clearInterval(tique);
+  }
+}
+function atualizaStatus(pv) {
+  const st = document.querySelector('.pav[data-uid="' + pv.uid + '"] .status');
+  if (st) st.textContent = pv.status.texto;
+  else desenhaPavs();
+}
+async function lerComClaude() {
+  if (!SAMPLE) return;
+  const falta = S.pavs.filter((p) => !p.imagem);
+  if (falta.length) return mostraErro('Anexe a imagem de: ' + falta.map((p) => p.nome).join(', ') + '.');
+  mostraErro(null);
+  const ctl = new AbortController();
+  S.ctl = ctl;
+  $('#btn-claude').disabled = true;
+  $('#btn-parar').hidden = false;
+  const pend = S.pavs.filter((p) => !p.leitura);
+  pend.forEach((p) => (p.status = { tipo: 'lendo', texto: 'Aguardando o Claude…' }));
+  desenhaPavs();
+  await Promise.all(pend.map(async (pv) => {
+    try {
+      pv.leitura = await lePavimentoClaude(pv, ctl.signal);
+      pv.status = null;
+    } catch (e) {
+      pv.status = { tipo: 'erro', texto: e && e.code === 'sem_paredes' ? 'A leitura não trouxe paredes. Tente de novo ou use uma imagem recortada só na planta.' : msgClaude(e) };
+      if (e && (e.code === 'not_granted' || e.code === 'sampling_disabled')) $('#btn-claude').hidden = true;
+    }
+  }));
+  S.ctl = null;
+  $('#btn-claude').disabled = false;
+  $('#btn-parar').hidden = true;
+  desenhaPavs();
+  if (S.pavs.every((p) => p.leitura)) monta();
+  else if (S.pavs.some((p) => p.leitura)) mostraErro('Algum pavimento não foi lido. Os já lidos ficam guardados: clique em "Ler com o meu Claude" para ler só os que faltam.');
 }
 
 // ------------------------------------------------------------------ montagem e conferência
@@ -455,14 +546,10 @@ async function abrirNoEstudio() {
   } catch (e) {
     console.warn('imagens não guardadas', e);
   }
-  location.href = './index.html?projeto=' + encodeURIComponent(id);
+  location.href = ESTUDIO + '?projeto=' + encodeURIComponent(id);
 }
-function baixa(obj, nome) {
-  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' })), download: nome });
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
+// DD.persist.downloadJSON: link de download no site; no claude.ai, o recurso "downloads" (a pessoa confirma)
+const baixa = (obj, nome) => DD.persist.downloadJSON(obj, nome);
 function baixarLeitura() {
   baixa({ formato: FORMATO, nome: $('#nome').value || '', pavimentos: S.pavs.map((p) => ({ nome: p.nome, peDireito: Math.round(p.peDireito * 1000), imagem: p.imagem ? { w: p.imagem.w, h: p.imagem.h } : null, leitura: p.leitura })) }, 'leitura-planta.json');
 }
@@ -480,7 +567,7 @@ async function importar(file) {
     const doc = DD.persist.validate(j);
     if (!doc) return mostraErro('O arquivo parece um projeto do estúdio, mas não passou na validação.');
     const id = P.biblioteca.criar(doc, {});
-    location.href = './index.html?projeto=' + encodeURIComponent(id);
+    location.href = ESTUDIO + '?projeto=' + encodeURIComponent(id);
     return;
   }
   const pavs = j && j.formato === FORMATO ? j.pavimentos : Array.isArray(j) ? j.map((l) => ({ leitura: l })) : j && j.paredes ? [{ leitura: j }] : null;
@@ -515,7 +602,7 @@ function desenhaLista() {
     box.appendChild(el('div', { class: 'proj' }, [
       el('div', null, [el('b', { text: p.nome }), el('div', { class: 'meta', text: p.pavimentos + ' pavimento(s) · ' + dt.toLocaleDateString('pt-BR') })]),
       el('span', { class: 'spacer' }),
-      el('a', { class: 'btn btn-sm btn-primary', href: './index.html?projeto=' + encodeURIComponent(p.id), text: 'Abrir no estúdio' }),
+      el('a', { class: 'btn btn-sm btn-primary', href: ESTUDIO + '?projeto=' + encodeURIComponent(p.id), text: 'Abrir no estúdio' }),
       el('button', { type: 'button', class: 'btn btn-sm', text: 'Exportar .json', onclick: () => { const r = P.biblioteca.ler(p.id); if (r) baixa(r.doc, (p.nome || 'projeto').replace(/[^\w\-]+/g, '-') + '.json'); } }),
       el('button', { type: 'button', class: 'btn btn-sm btn-danger', text: 'Apagar', onclick: async () => {
         if (!confirm('Apagar o projeto "' + p.nome + '" deste navegador? Não dá para desfazer.')) return;
@@ -532,6 +619,9 @@ function mostraErro(t) {
   e.textContent = t || '';
 }
 
+DD.events.on('toast', (t) => t && t.kind === 'warn' && mostraErro(t.msg));
+$('#btn-claude').addEventListener('click', lerComClaude);
+$('#btn-parar').addEventListener('click', () => S.ctl && S.ctl.abort());
 $('#btn-abrir').addEventListener('click', abrirNoEstudio);
 $('#btn-baixar').addEventListener('click', baixarLeitura);
 $('#btn-refazer').addEventListener('click', () => {
