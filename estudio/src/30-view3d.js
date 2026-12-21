@@ -1346,6 +1346,7 @@
     pivot: buildPivot,
     fixed: buildFixed,
     contUpper: buildContUpper,
+    vao: () => {}, // vão livre: só o recorte na parede, sem batente nem folha
   };
 
   // ================================================================== floors, slabs, stairs, roof

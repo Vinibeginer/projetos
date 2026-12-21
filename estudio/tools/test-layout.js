@@ -321,7 +321,7 @@ function checkZoneDerivation(doors) {
   }
   const suite = find('f0', 'o0_p2_suite', 'acesso');
   if (!suite) fail(null, 'no approach zone derived for o0_p2_suite');
-  if (!windowZones('f1').some((z) => z.name.includes('o1_j6_closetD'))) fail(null, 'no window zone for o1_j6_closetD');
+  if (!windowZones('f1').some((z) => z.name.includes('o1_j6_closetE'))) fail(null, 'no window zone for o1_j6_closetE');
 }
 
 // ------------------------------------------------------------------ run

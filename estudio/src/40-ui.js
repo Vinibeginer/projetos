@@ -39,6 +39,7 @@
     maxar: 3000,
     fixedMaxar: 3000,
     pivot: 3000,
+    vao: 3000,
   });
   const NUDGE_MERGE_MS = 600;
   const NUDGE_STEP = 10;
@@ -91,6 +92,7 @@
     maxar: 'Máximo-ar',
     fixedMaxar: 'Fixa + máximo-ar',
     pivot: 'Pivotante',
+    vao: 'Vão livre (sem porta)',
   };
 
   const DEFAULT_MURETA = 300; // mm — solid base of a railing when the wall carries no `mureta`

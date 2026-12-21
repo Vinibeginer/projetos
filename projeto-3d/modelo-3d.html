@@ -250,8 +250,9 @@ const ESQ = {
   J8:{t:'jan',w:1.20,h:1.20,sill:1.10,desc:'Janela de correr, 2 folhas (as built)'},
   J9:{t:'jan',w:0.50,h:1.20,sill:1.10,desc:'Janela vertical pivotante (as built)'},
   J9b:{t:'jan',w:0.50,h:1.20,sill:0.80,desc:'Janela vertical pivotante, 30 cm mais baixa (as built)'},
+  V1:{t:'vao',w:0.70,h:2.10,sill:0,desc:'Vão livre, sem porta (closet, dez/2026)'},
 };
-const QTD = {P1:4,P2:9,P3:1,P4:1,P10:2,P6:2,P7:1,P8:1,P9:1,J1:4,J2:3,J3:2,J4:1,J5:2,J6:2,J8:5,J9:1,J9b:1};
+const QTD = {P1:4,P2:8,P3:1,P4:1,P10:2,P6:2,P7:1,P8:1,P9:1,J1:4,J2:3,J3:2,J4:1,J5:2,J6:1,J8:5,J9:1,J9b:1};
 
 // vãos: [código, 'h' (parede ao longo de x, z0 da parede) | 'v' (ao longo de z, x0 da parede), linha, início]
 // a largura vem da tabela; "início" é a coordenada onde o vão começa
@@ -272,8 +273,8 @@ const OPEN = [
     ['P2','v',3.00,9.75],['P2','v',3.00,14.50],
     ['J3','v',1.50,10.60],['J3','v',1.50,13.45],['J6','v',1.50,15.70],
     ['P2','h',11.25,3.30],['J5','h',11.25,7.60],
-    ['J2','v',7.35,13.20],['J6','v',7.35,15.70],
-    ['P6','h',15.25,3.30],['P2','h',15.25,4.40],
+    ['J2','v',7.35,13.20], // dez/2026: a J6 do closet saiu (armário de gesso no lugar)
+    ['P6','h',15.25,3.30],['V1','h',15.25,4.40], // closet sem porta: vão livre
   ],
   [ // 2º pavimento
     ['P4','h',9.50,3.25],['P2','v',3.00,10.50],['J1','v',1.50,9.95],

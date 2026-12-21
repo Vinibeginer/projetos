@@ -1513,6 +1513,8 @@
       case 'gateSlide':
         drawGateSlide(rc, w, op, f);
         break;
+      case 'vao':
+        break; // vão livre, sem folha
       default: {
         // 'swing' and 'gate'
         const hinge = op.hinge === 'end' ? f.end : f.start;

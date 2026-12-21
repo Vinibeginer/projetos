@@ -20,7 +20,8 @@
     roundTable: [1500, 1500, 750], chair: [450, 520, 850], sideboard: [1600, 450, 800], bedQueen: [1600, 2100, 1050],
     bedDouble: [1400, 1950, 1000], bedSingle: [900, 1950, 900], nightstand: [450, 400, 550], wardrobe: [2000, 600, 2300],
     dresser: [1200, 500, 850], desk: [1200, 600, 750], officeChair: [620, 620, 1000], closetIsland: [1200, 600, 900],
-    armarioGesso: [2450, 600, 3000], kitchenSink: [2000, 600, 900], counter: [1000, 600, 900], stove: [760, 650, 900],
+    armarioGesso: [2450, 600, 3000], armarioClosetP1: [3050, 550, 3000], armarioClosetP2: [700, 350, 3000], armarioClosetP3: [2200, 350, 3000],
+    kitchenSink: [2000, 600, 900], counter: [1000, 600, 900], stove: [760, 650, 900],
     fridge: [700, 750, 1850], upperCabinet: [1200, 350, 700], island: [1600, 900, 900], washer: [600, 650, 850],
     tanque: [600, 550, 900], shelves: [900, 400, 1800], toilet: [380, 650, 780], basin: [800, 460, 850],
     shower: [900, 900, 2000], bathtub: [1700, 750, 550], car: [1850, 4600, 1650], bbq: [900, 600, 2400],
@@ -31,12 +32,12 @@
   const PISOS = ['porcelanato', 'ceramica', 'madeira', 'madeiraEscura', 'vinilico', 'marmore', 'ladrilho', 'cimento', 'concreto', 'carpete', 'ceramicaExt', 'deck'];
   const ESTILO = {
     giro: ['door', 'swing'], giro_2_folhas: ['door', 'double'], correr: ['door', 'slide'], correr_4_folhas: ['door', 'slide4'],
-    portao_abrir: ['door', 'gate'], portao_correr: ['door', 'gateSlide'],
+    portao_abrir: ['door', 'gate'], portao_correr: ['door', 'gateSlide'], vao_livre: ['door', 'vao'],
     janela_correr: ['window', 'slide2'], maxim_ar: ['window', 'maxar'], fixa_maxim_ar: ['window', 'fixedMaxar'], pivotante: ['window', 'pivot'],
   };
   // altura e peitoril quando o desenho não diz (mm)
   const PADRAO_VAO = {
-    swing: [2100, 0], double: [2100, 0], slide: [2100, 0], slide4: [2100, 0], gate: [2000, 0], gateSlide: [2000, 0],
+    swing: [2100, 0], double: [2100, 0], slide: [2100, 0], slide4: [2100, 0], gate: [2000, 0], gateSlide: [2000, 0], vao: [2100, 0],
     slide2: [1200, 1000], maxar: [600, 1600], fixedMaxar: [1000, 1300], pivot: [1200, 1000],
   };
   const KIND = { externa: 'structural', interna: 'partition', muro: 'muro', guarda_corpo: 'railing' };

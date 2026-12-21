@@ -40,6 +40,7 @@
     P10: { type: 'door', width: 800, height: 2100, sill: 0, style: 'swing', desc: 'Porta de giro para a sacada, 1 folha (as built: 0,80 × 2,10)' },
     J8: { type: 'window', width: 1200, height: 1200, sill: 1100, style: 'slide2', desc: 'Janela de correr, 2 folhas (as built: 1,20 × 1,20)' },
     J9: { type: 'window', width: 500, height: 1200, sill: 1100, style: 'pivot', desc: 'Janela vertical pivotante (as built: 0,50 × 1,20)' },
+    V1: { type: 'door', width: 700, height: 2100, sill: 0, style: 'vao', desc: 'Vão livre, sem porta (closet, dez/2026)' },
   };
 
   // Wall helpers. kind: structural | partition | muro | railing
@@ -153,10 +154,10 @@
     O('o1_j6_closetE', 'w1_left', 'J6', 1150),
     O('o1_j3_suite', 'w1_left', 'J3', 3250),
     O('o1_j3_banho', 'w1_left', 'J3', 6200),
-    O('o1_j6_closetD', 'w1_right', 'J6', 950),
+    // dez/2026: a J6 do closet (leste) sai — a parede 2 do armário de gesso fica no lugar dela
     O('o1_j2_master', 'w1_right', 'J2', 3000),
     O('o1_p6_closet', 'w1_closetBottom', 'P6', 2150, { side: 1 }),
-    O('o1_p2_closet', 'w1_closetBottom', 'P2', 3275, { hinge: 'start', side: -1 }),
+    O('o1_p2_closet', 'w1_closetBottom', 'V1', 3275, { hinge: 'start', side: -1 }), // dez/2026: closet sem porta (vão livre)
     O('o1_p2_suite', 'w1_suiteBanho', 'P2', 550, { hinge: 'start', side: 1 }),
     O('o1_p2_banho', 'w1_suiteBanho', 'P2', 5200, { hinge: 'end', side: 1 }),
     O('o1_p2_master', 'w1_masterBottom', 'P2', 550, { hinge: 'start', side: -1 }),
@@ -237,7 +238,7 @@
   // Alterações feitas na obra em relação à planta aprovada. `version` sobe a cada nova rodada de alterações:
   // uma planta salva no navegador com versão menor é atualizada no boot por migrateAsBuilt().
   const AS_BUILT = {
-    version: 7,
+    version: 8,
     date: '2026-12-21',
     changes: [
       { floor: 'f0', text: 'Banheiro da suíte do térreo 0,50 m maior, avançando sobre a despensa (a despensa ficou 0,50 m menor).' },
@@ -250,6 +251,7 @@
       { floor: 'f1', text: 'Pé-direito do 1º pavimento maior: fundo da laje do 2º a 3,30 m do piso (no osso). A laje do 2º sobe do nível 5,76 para 6,34 (+58 cm), e o 2º pavimento e a cobertura sobem junto.' },
       { floor: 'f1', text: 'Escada do 1º para o 2º: 19 espelhos de 18,2 cm no mesmo vão da laje; o patamar virou 4 degraus em leque.' },
       { floor: 'f1', text: 'Closet e escritório trocados: o cômodo de 4,00 m² (J6 a oeste) é o Escritório e o de 4,88 m² (J6 a leste) é o Closet, com armário de gesso de 3,00 m de altura na parede do fundo.' },
+      { floor: 'f1', text: 'Closet sem porta (vão livre de 0,70) e sem a janela J6: armário de gesso de 3,00 m de altura nas três paredes, conforme os croquis — parede 1 de 3,05 m (frente da entrada, 0,55 de fundo), parede 2 de 0,70 (fundo, no lugar da janela) e parede 3 de 2,20 (ao lado da entrada, 0,35 de fundo), com corredor de 0,70.' },
       { floor: 'f1', text: 'Lajes de 13 cm (antes 10 cm no 3D): níveis e piso a piso não mudam.' },
       { floor: 'f2', text: 'Pé-direito do 2º pavimento igual ao do 1º: a cobertura sobe do nível 9,22 para 9,80 (+58 cm), 3,46 m de piso a piso. Com forro de gesso abaixo das vigas, a elétrica passa por baixo delas sem furar.' },
     ],
@@ -282,6 +284,16 @@
           zonas: [[4300, 3000, 7350, 4600], [1650, 3000, 4150, 4600], [1650, 3000, 4150, 4600], [1650, 3000, 4150, 4600]],
         },
         heights: [['armarioGesso', 2850, 3000]],
+      },
+      // dez/2026: closet sem porta e sem a J6, armário de gesso nas três paredes (croquis do dono)
+      {
+        version: 8, walls: [], openings: ['o1_p2_closet'], removedOpenings: ['o1_j6_closetD'], roomSeeds: [],
+        furniture: {
+          floor: 'f1',
+          remove: [['armarioGesso', 5525, 3300, 0, { w: 2450 }], ['rug', 5900, 4100, 0, { w: 1400, d: 700 }]],
+          add: [['armarioClosetP1', 5825, 3275, 0], ['armarioClosetP2', 7175, 3900, 90], ['armarioClosetP3', 6250, 4425, 180]],
+          zonas: [[4300, 3000, 7350, 4600], [4300, 3000, 7350, 4600], [4300, 3000, 7350, 4600]],
+        },
       },
     ],
   };

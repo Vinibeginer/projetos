@@ -72,6 +72,10 @@
     officeChair: T('Cadeira de escritório', 'quarto', 620, 620, 1000, '#2E2A26'),
     closetIsland: T('Ilha de closet', 'quarto', 1200, 600, 900, '#D9D2C5'),
     armarioGesso: T('Armário de gesso (closet)', 'quarto', 2450, 600, 3000, '#D9D2C5'),
+    // closet da obra (croquis de dez/2026): uma peça por parede, vista de frente em DD.furniture3d.ARMARIOS_CLOSET
+    armarioClosetP1: T('Armário de gesso do closet — parede 1 (frente)', 'quarto', 3050, 550, 3000, '#D9D2C5'),
+    armarioClosetP2: T('Armário de gesso do closet — parede 2 (fundo)', 'quarto', 700, 350, 3000, '#D9D2C5'),
+    armarioClosetP3: T('Armário de gesso do closet — parede 3 (entrada)', 'quarto', 2200, 350, 3000, '#D9D2C5'),
     // cozinha e serviço
     kitchenSink: T('Bancada com pia', 'cozinha', 2000, 600, 900, '#EDEAE4', FIX),
     counter: T('Balcão baixo', 'cozinha', 1000, 600, 900, '#EDEAE4'),
@@ -498,6 +502,31 @@
     for (let i = 0; i < leaves; i++) g.box(-hw + t + i * lw + 6, hd - ft, -hw + t + (i + 1) * lw - 6, hd, g.D(c.mid));
     g.box(-hw, -hd, hw, hd, g.O(null), 4);
   }
+  /** Armários de gesso do closet em planta: divisórias da grade do croqui, cabideiro tracejado e frentes de MDF. */
+  const paintArmarioCloset = (tipo) => (g) => {
+    const { hw, hd, w, d, c } = g;
+    const grade = DD.furniture3d && DD.furniture3d.ARMARIOS_CLOSET && DD.furniture3d.ARMARIOS_CLOSET[tipo];
+    g.box(-hw, -hd, hw, hd, g.O(c.fill), 4);
+    if (!grade) return;
+    const X = (cm) => -hw + (cm * w) / grade.W, t = clamp(w * 0.015, 20, 50);
+    g.box(-hw + 15, -hd + 15, hw - 15, hd - 15, g.D(c.mid));
+    grade.cells.filter((k) => k[4] === 'cabide').forEach(([x0, x1]) => {
+      const rodY = -hd + d * 0.5;
+      g.box(X(x0) + t / 2, -hd + 15, X(x1) - t / 2, hd - 15, g.D(c.fill));
+      g.line(X(x0) + 40, rodY, X(x1) - 40, rodY, g.S(INK, LW_DET * 1.2, g.dash(6, 3)));
+      const step = clamp((X(x1) - X(x0)) / 7, 50, 110);
+      for (let x = X(x0) + 60; x <= X(x1) - 60; x += step) g.line(x - d * 0.04, rodY - d * 0.3, x + d * 0.04, rodY + d * 0.3, g.S(c.deep, LW_DET * 0.9));
+    });
+    const xs = new Set();
+    grade.cells.forEach((k) => { xs.add(k[0]); xs.add(k[1]); });
+    xs.forEach((x) => {
+      const x0 = clamp(X(x) - t / 2, -hw, hw - t);
+      g.box(x0, -hd, x0 + t, hd, g.D(c.deep));
+    });
+    const ft = clamp(d * 0.04, 14, 24);
+    grade.cells.filter((k) => k[4] === 'porta').forEach(([x0, x1]) => g.box(X(x0) + 6, hd - ft, X(x1) - 6, hd, g.D(c.mid)));
+    g.box(-hw, -hd, hw, hd, g.O(null), 4);
+  };
   /** Módulos do armário de gesso: ~0,80 m entre divisórias de espessura t (mm); tipos em ciclo. */
   function armarioModulos(w, t) {
     const inner = w - 2 * t;
@@ -983,6 +1012,9 @@
     officeChair: paintOfficeChair,
     closetIsland: paintClosetIsland,
     armarioGesso: paintArmarioGesso,
+    armarioClosetP1: paintArmarioCloset('armarioClosetP1'),
+    armarioClosetP2: paintArmarioCloset('armarioClosetP2'),
+    armarioClosetP3: paintArmarioCloset('armarioClosetP3'),
     kitchenSink: paintKitchenSink,
     counter: paintCounter,
     stove: paintStove,
@@ -1128,14 +1160,16 @@
       ['bike', 3650, 14100, 0], // clear of the lower J9 (sill 0,80)
     ],
     f1: [
-      // Closet (direita, dez/2026): armário de gesso na parede cega do fundo, parando 0,60 m antes da J6 (sol estraga
-      // tecido), com 1,00 m de circulação na frente
-      ['armarioGesso', 5525, 3300, 0, { w: 2450 }],
+      // Closet (direita, dez/2026, croquis do dono): sem porta e sem a J6; armário de gesso de 3,00 m nas três paredes —
+      // parede 1 (frente da entrada, 0,55 de fundo), parede 2 (fundo, no lugar da janela) e parede 3 (ao lado da
+      // entrada, 0,35 de fundo); fica um corredor de 0,70 entre as paredes 1 e 3
+      ['armarioClosetP1', 5825, 3275, 0],
+      ['armarioClosetP2', 7175, 3900, 90],
+      ['armarioClosetP3', 6250, 4425, 180],
       // Escritório (esquerda): mesa sob a janela J6, cadeira de frente para ela e estante na parede do fundo
       ['desk', 1950, 4000, 270],
       ['officeChair', 2480, 4000, 90],
       ['bookshelf', 3500, 3175, 0, { w: 900 }],
-      ['rug', 5900, 4100, 0, { w: 1400, d: 700 }],
       // Quarto Master
       ['rug', 5050, 6740, 90, { w: 2400, d: 1600 }],
       ['bedQueen', 4200, 6740, 270],
