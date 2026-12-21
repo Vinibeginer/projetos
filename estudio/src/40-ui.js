@@ -1533,7 +1533,9 @@
   function resetProject() {
     confirmDialog({
       title: 'Restaurar projeto original?',
-      body: 'Móveis, paredes, pisos e medidas voltam à planta aprovada com a decoração padrão. Você ainda poderá desfazer com Ctrl + Z.',
+      body: DD.avulso
+        ? 'Paredes, vãos, pisos e móveis voltam ao que foi lido da imagem. Você ainda poderá desfazer com Ctrl + Z.'
+        : 'Móveis, paredes, pisos e medidas voltam à planta aprovada com a decoração padrão. Você ainda poderá desfazer com Ctrl + Z.',
       confirm: 'Restaurar',
     }).then((ok) => {
       if (!ok) return;
@@ -2433,7 +2435,8 @@
       ])
     );
     el.appendChild(section(`Ambientes — ${floor ? floor.name : ''}`, [roomList(d, floor)]));
-    el.appendChild(section('Estrutura e compatibilização', [structureBlock(d, u, floor)], 'st-section'));
+    // projeto lido por imagem (95-avulso.js): sem projeto estrutural da obra
+    if (!DD.avulso) el.appendChild(section('Estrutura e compatibilização', [structureBlock(d, u, floor)], 'st-section'));
     const ab = asBuiltBlock(d);
     if (ab) el.appendChild(section('Alterações de obra (as built)', [ab]));
     el.appendChild(section('Legenda', [legendBlock()]));
@@ -2545,13 +2548,16 @@
     ]);
   }
   function legendBlock() {
-    const rows = LEGEND.map((item) => h('div', { class: 'legend-row' }, [legendSVG(item), h('span', { text: item.label })]));
+    const rows = LEGEND.map((item) =>
+      h('div', { class: 'legend-row' }, [legendSVG(item), h('span', { text: DD.avulso && item.kind === 'muro' ? 'Muro de divisa' : item.label })])
+    );
     return h('div', null, [
       h('div', { class: 'legend' }, rows),
       h('p', {
         class: 'legend-note',
-        text:
-          DD.structure && DD.structure.hasData()
+        text: DD.avulso
+          ? 'Paredes lidas da imagem: as externas entram como estruturais e as internas como vedação; troque o tipo ou a espessura no painel da parede.'
+          : DD.structure && DD.structure.hasData()
             ? 'Paredes estruturais × vedação seguem a leitura da planta aprovada; pilares, vigas e sapatas vêm do projeto estrutural (seção Estrutura).'
             : 'A estrutura foi inferida da planta aprovada: fachadas, divisas e paredes que se repetem no pavimento de cima são tratadas como estruturais.',
       }),

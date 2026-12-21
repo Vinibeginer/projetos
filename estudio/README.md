@@ -32,12 +32,31 @@ python tools/build.py index.html
 ```
 
 Testes (Node): `node tools/test-core.js`, `node tools/test-structure.js`, `node tools/test-layout.js`,
-`node tools/test-plan2d.js`, `node tools/test-ui.js`, `node tools/test-view3d.js`, `node tools/test-catalog.js`.
+`node tools/test-plan2d.js`, `node tools/test-ui.js`, `node tools/test-view3d.js`, `node tools/test-catalog.js`,
+`node tools/test-planta-ia.js`.
 O contrato entre os módulos está em `CONTRACT.md`.
 
 ## Origem
 Base do estúdio: repositório [infosetecinco/estudio-decoracao-casa](https://github.com/infosetecinco/estudio-decoracao-casa)
 (commit `1424977`). Integração do projeto estrutural e da compatibilização feita neste repositório.
+
+## Da planta ao 3D por imagem (`planta-ia.html`)
+App para **outros projetos** (não mexe no projeto da obra): anexa-se a planta arquitetônica ou um croqui cotado de cada
+pavimento (PNG, JPG, WEBP ou PDF) e o Claude lê paredes, portas, janelas, ambientes, escadas e móveis; o resultado vira um
+documento no mesmo formato de `src/00-data.js` e abre no estúdio (2D, áreas, 3D, móveis, pisos — tudo editável).
+- **Leitura:** função `supabase/functions/ler-planta` (uma chamada por pavimento, em paralelo; saída estruturada no esquema
+  `leitura-schema.json`, instruções em `prompt.ts`). Só dono e editores da obra usam, porque cada leitura tem custo na conta
+  da API. A chave fica no segredo **`ANTHROPIC_API_KEY`** das Edge Functions do Supabase; sem ela a função responde
+  `chave_ausente` e a página explica como ativar.
+- **Sem a função ativa:** mande a imagem no chat com o Claude, peça a leitura no formato `leitura-planta/1` e use
+  **Importar .json** (também aceita um projeto exportado do estúdio).
+- **Conversão** (`planta-ia.js`, `PlantaIA.paraDoc`): endireita e liga as pontas das paredes, cria divisórias de ambientes
+  integrados, numera o quadro de esquadrias, converte escada em U, calibra a imagem e confere as áreas escritas
+  (`conferir`). Testes: `node tools/test-planta-ia.js` (a casa da obra é "lida" com ruído e tem de fechar os 19 ambientes).
+- **Conferência:** o modelo aparece sobre o desenho original, com os avisos (ambiente aberto, área diferente da escrita…).
+- **Projetos** ficam neste navegador (`dd.planta.*` no localStorage, imagens no IndexedDB `dd-planta`) e abrem em
+  `index.html?projeto=<id>` (`src/95-avulso.js`): sem nuvem, estrutura, hidráulica ou elétrica da obra, com o desenho
+  original por baixo da planta 2D (opacidade ajustável) e *Restaurar a leitura original*.
 
 ## Páginas de estudo (não alteram o projeto)
 

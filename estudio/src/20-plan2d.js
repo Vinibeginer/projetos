@@ -1149,6 +1149,8 @@
     if (!hidroOnly) {
       world('ghost', drawGhostBelow);
       world('rooms', drawRooms);
+      // projeto avulso: o desenho original (planta/croqui) por baixo das paredes, para conferir a leitura
+      if (DD.avulso && DD.avulso.draw2d && !rc.exporting) world('desenho de fundo', DD.avulso.draw2d);
       world('stairs', drawStairs);
       world('separators', drawSeparators);
       if (rc.show.furniture) world('furniture', drawFurniture);

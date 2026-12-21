@@ -98,6 +98,10 @@ source of truth and are already tested (`node tools/test-core.js`: all 18 plan r
 - Events: `DD.events.on(name, fn)` / `emit`. Names: `'toast' {msg,kind:'info'|'ok'|'warn'|'error'}` (use `DD.toast(msg,kind)`),
   `'doc:committed' {label}`, `'saved' {auto}`, `'view:changed' {view}`, `'plan2d:viewport'`, `'focus:item' {kind,id}`.
 - Persistence: `DD.persist.save(doc)/load()/clear()/validate()/downloadJSON(doc,name)/downloadDataURL(url,name)/readJSONFile(file)`.
+  `DD.persist.key` is the localStorage key used by save/load/clear (default `dd.decor.casa.v1`); `95-avulso.js` points it
+  to `dd.planta.projeto.<id>` when the page opens with `?projeto=<id>` (project read from an image by `planta-ia.html`).
+  In that mode `DD.avulso` exists and `DD.cloud`, `DD.structure`, `DD.hidro` and `DD.eletrica` are removed — modules must
+  check for them before use.
   Autosave is wired in boot (debounced on every commit).
 
 ## 4. Module APIs to implement
