@@ -1,4 +1,7 @@
-/* ══ PLS EM PDF: ler automaticamente (o arquivo não é guardado) ═══
+/* ══ PLS / RAE EM PDF: ler automaticamente (o arquivo não é guardado) ═══
+   Aceita a PLS do engenheiro da obra e o RAE (Relatório de Acompanhamento
+   de Evolução de Obra) do engenheiro da CAIXA — o RAE traz o % aferido,
+   que é o que a CAIXA paga.
    O PDF gerado pela planilha da CAIXA tem texto: cada serviço vem numa
    linha com incidência, % do item e execução na obra. A leitura usa a
    posição dos textos na página (pdf.js) e acontece só no navegador: o
@@ -39,9 +42,12 @@ async function lerPLS(arquivo) {
   const r = { temTexto: t.length > 20, itens: {}, achados: 0 };
   if (!r.temTexto) return r;
 
-  const meio  = vp.width * 0.5;                       // tabela de serviços fica na metade esquerda
+  // tabela de serviços fica à esquerda; à direita vem a curva/cronograma (no RAE os valores
+  // executados ficam colados no meio da página, por isso o limite passa um pouco do meio)
+  const meio  = vp.width * 0.56;
   const linha = it => t.filter(o => Math.abs(o.y - it.y) <= 3).sort((a, b) => a.x - b.x);
-  const acha  = rot => t.find(o => semAcento(o.s).startsWith(semAcento(rot)));
+  const acha  = (...rots) => { for (const rot of rots) { const o = t.find(o => semAcento(o.s).startsWith(semAcento(rot))); if (o) return o; } return null; };
+  r.tipo = /relatorio de acompanhamento de evolucao de obra/.test(semAcento(t.map(o => o.s).join(' '))) ? 'RAE' : 'PLS';
 
   PLS_SERVICOS.forEach((nome, k) => {
     const rot = acha(nome);
@@ -50,24 +56,26 @@ async function lerPLS(arquivo) {
     const nums = l.filter(o => ehNum(o.s)).map(o => numPLS(o.s));
     const pct  = l.find(o => /^\d+(,\d+)?\s*%$/.test(o.s));
     let v;
-    if (pct) v = numPLS(pct.s.replace('%', ''));
+    if (pct) v = numPLS(pct.s.replace('%', ''));                  // PLS: "55%"
+    else if (nums.length >= 3) v = nums[1];                       // RAE: incidência | % do item | execução na obra
     else if (nums.length >= 2 && nums[0] > 0) v = Math.round(nums[nums.length - 1] / nums[0] * 100);   // execução na obra ÷ incidência
     else v = 0;
     r.itens[k + 1] = Math.min(100, Math.max(0, v));
     r.achados++;
   });
 
-  const numeroDaLinha = (rot, ultimo) => {
-    const o = acha(rot); if (!o) return null;
+  const numeroDaLinha = (rots, ultimo) => {
+    const o = acha(...rots); if (!o) return null;
     const ns = linha(o).filter(x => x.x > o.x && x.x < meio && ehNum(x.s));
     return ns.length ? numPLS((ultimo ? ns[ns.length - 1] : ns[0]).s) : null;
   };
-  r.acumAtual    = numeroDaLinha('Mensurado Acumulado Atual', true);
-  r.acumAnterior = numeroDaLinha('Mensurado acumulado no mês anterior', true);
-  r.etapaPct     = numeroDaLinha('% Executado nessa etapa', true);
+  r.acumAtual    = numeroDaLinha(['Mensurado Acumulado Atual'], true);
+  r.acumAnterior = numeroDaLinha(['Mensurado acumulado no mês anterior', 'Mensurado acumulado na etapa anterior'], true);
+  r.etapaPct     = numeroDaLinha(['% Executado nessa etapa', 'Variação do período'], true);
+  if (r.tipo === 'RAE') r.plsDeclarado = numeroDaLinha(['Qual o percentual acumulado informado na PLS'], true);
   const er = acha('Etapa de referência');
   if (er) { const n = linha(er).find(x => x.x > er.x && x.x < meio && /^\d+$/.test(x.s)); r.etapaRef = n ? +n.s : null; }
-  const dl = acha('Data do Levantamento');
+  const dl = acha('Data do Levantamento', 'Data Vistoria');
   if (dl) { const d = linha(dl).find(x => x.x > dl.x && ehData(x.s)); r.dataLevantamento = d ? d.s : null; }
   const al = acha('Data Emissão Alvará');
   if (al) { const ds = linha(al).filter(x => x.x > al.x && ehData(x.s)); r.alvaraEmissao = ds[0] ? ds[0].s : null; r.alvaraVigencia = ds[1] ? ds[1].s : null; }
@@ -87,10 +95,10 @@ async function escolherPLS(input) {
   buildGradePLS();                                  // volta a grade ao estado inicial antes de ler outro arquivo
   if (!arq) { box.style.display = 'none'; return; }
   if (!/\.pdf$/i.test(arq.name) && arq.type !== 'application/pdf') {
-    box.className = 'alert alert-warn'; box.innerHTML = 'Envie o PDF da PLS.'; box.style.display = ''; input.value = ''; return;
+    box.className = 'alert alert-warn'; box.innerHTML = 'Envie o PDF da PLS ou do RAE.'; box.style.display = ''; input.value = ''; return;
   }
   plsArquivoPendente = arq;
-  box.className = 'alert alert-info'; box.innerHTML = 'Lendo a PLS…'; box.style.display = '';
+  box.className = 'alert alert-info'; box.innerHTML = 'Lendo o PDF…'; box.style.display = '';
   let r;
   try { r = await lerPLS(arq); }
   catch (e) {
@@ -122,33 +130,40 @@ function mostrarLeituraPLS(arq, r) {
   const calc = Math.round(plsAcumulado(r.itens) * 100) / 100;
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   const ok = [], alerta = [];
-  ok.push(`${r.achados} serviços lidos · acumulado ${r.acumAtual != null ? pct2(r.acumAtual) : pct2(calc)}`);
+  const doc = r.tipo === 'RAE' ? 'o RAE' : 'a PLS';
+  ok.push(`${r.achados} serviços lidos · acumulado ${r.tipo === 'RAE' ? 'aferido ' : ''}${r.acumAtual != null ? pct2(r.acumAtual) : pct2(calc)}`);
+  if (r.plsDeclarado != null) {
+    const dif = (r.acumAtual ?? calc) - r.plsDeclarado;
+    if (dif <= -20) alerta.push(`<strong>Aferição muito abaixo da PLS:</strong> a CAIXA aferiu ${pct2(r.acumAtual ?? calc)} e a PLS declarou ${pct2(r.plsDeclarado)}.`);
+    else ok.push(`PLS declarou ${pct2(r.plsDeclarado)} → CAIXA aferiu ${pct2(r.acumAtual ?? calc)} (${dif >= 0 ? '+' : ''}${pct2(dif)})`);
+  }
   if (r.acumAtual != null && Math.abs(r.acumAtual - calc) > 0.05)
-    alerta.push(`O "Mensurado Acumulado Atual" da PLS (${pct2(r.acumAtual)}) não bate com a soma dos itens (${pct2(calc)}).`);
+    alerta.push(`O "Mensurado Acumulado Atual" ${r.tipo === 'RAE' ? 'do RAE' : 'da PLS'} (${pct2(r.acumAtual)}) não bate com a soma dos itens (${pct2(calc)}).`);
   if (r.acumAnterior != null) {
     const d = r.acumAnterior - pago;
     if (Math.abs(d) > 0.05)
-      alerta.push(`<strong>Acumulado anterior errado:</strong> a PLS informa ${pct2(r.acumAnterior)}, mas o total já pago é ${pct2(pago)}. ` +
+      alerta.push(`<strong>Acumulado anterior errado:</strong> ${doc} informa ${pct2(r.acumAnterior)}, mas o total já pago é ${pct2(pago)}. ` +
         `Assim a etapa sai ${pct2((r.acumAtual ?? calc) - r.acumAnterior)} em vez de ${pct2((r.acumAtual ?? calc) - pago)} ` +
-        `(${d > 0 ? 'a menos' : 'a mais'} ≈ ${fmt(Math.abs(d) / 100 * BASE_OBRA)}). Peça a correção da linha "Acumul. Aferido" ao RT.`);
+        `(${d > 0 ? 'a menos' : 'a mais'} ≈ ${fmt(Math.abs(d) / 100 * BASE_OBRA)}). ${r.tipo === 'RAE' ? 'Confira com a CAIXA.' : 'Peça a correção da linha "Acumul. Aferido" ao RT.'}`);
     else ok.push(`acumulado anterior ${pct2(r.acumAnterior)} = total pago`);
   }
-  if (r.etapaPct != null) ok.push(`% desta etapa na PLS: ${pct2(r.etapaPct)}`);
+  if (r.etapaPct != null) ok.push(`% desta etapa ${r.tipo === 'RAE' ? 'no RAE' : 'na PLS'}: ${pct2(r.etapaPct)}`);
   if (r.alvaraVigencia) {
     const v = dataBR(r.alvaraVigencia);
-    if (v && v < hoje) alerta.push(`<strong>Alvará vencido</strong> em ${r.alvaraVigencia} (a PLS declara válido).`);
+    if (v && v < hoje) alerta.push(`<strong>Alvará vencido</strong> em ${r.alvaraVigencia} (${doc} declara válido).`);
+    else if (v && (v - hoje) / 864e5 <= 60) alerta.push(`<strong>Alvará vence em ${r.alvaraVigencia}</strong> — providencie a renovação antes da próxima medição.`);
     else ok.push(`alvará válido até ${r.alvaraVigencia}`);
   }
   if (r.dataLevantamento) {
     const d = dataBR(r.dataLevantamento);
     const ult = medicoesConfirmadas.length ? dataBR(medicoesConfirmadas[medicoesConfirmadas.length - 1].data) : null;
     if (d && ((ult && d <= ult) || (hoje - d) / 864e5 > 60))
-      alerta.push(`<strong>Data do levantamento desatualizada:</strong> ${r.dataLevantamento}` + (ult ? ` (última medição em ${medicoesConfirmadas[medicoesConfirmadas.length - 1].data})` : '') + '.');
-    else ok.push(`levantamento em ${r.dataLevantamento}`);
+      alerta.push(`<strong>Data ${r.tipo === 'RAE' ? 'da vistoria' : 'do levantamento'} desatualizada:</strong> ${r.dataLevantamento}` + (ult ? ` (última medição em ${medicoesConfirmadas[medicoesConfirmadas.length - 1].data})` : '') + '.');
+    else ok.push(`${r.tipo === 'RAE' ? 'vistoria' : 'levantamento'} em ${r.dataLevantamento}`);
   }
   if (r.etapaRef != null) ok.push(`etapa de referência ${r.etapaRef}`);
   box.className = alerta.length ? 'alert alert-warn' : 'alert alert-ok';
-  box.innerHTML = `📄 <strong>${esc(arq.name)}</strong> lida — grade preenchida com a PLS. O arquivo não é guardado.<br>✓ ${ok.join(' · ')}` +
+  box.innerHTML = `📄 <strong>${esc(arq.name)}</strong> — ${r.tipo === 'RAE' ? 'RAE da CAIXA lido: grade preenchida com o % aferido (é o que a CAIXA paga)' : 'PLS lida: grade preenchida com a PLS'}. O arquivo não é guardado.<br>✓ ${ok.join(' · ')}` +
     (alerta.length ? '<br>' + alerta.map(a => '⚠️ ' + a).join('<br>') : '');
   box.style.display = '';
 }
@@ -168,7 +183,7 @@ function lerPLSexistente(idx) {
     let r;
     try { r = await lerPLS(arq); } catch (e) { alert('Não foi possível ler o PDF: ' + (e.message || e)); return; }
     if (!r.temTexto || r.achados < 15) { alert('Não deu para ler os itens deste PDF (digitalizado ou fora do padrão da PLS).'); return; }
-    if (!confirm(`Registrar na ${m.num}ª medição a PLS lida (acumulado ${pct2(r.acumAtual ?? plsAcumulado(r.itens))})?\n\nSó os percentuais são gravados; o arquivo não é guardado.`)) return;
+    if (!confirm(`Registrar na ${m.num}ª medição ${r.tipo === 'RAE' ? 'o RAE lido (acumulado aferido' : 'a PLS lida (acumulado'} ${pct2(r.acumAtual ?? plsAcumulado(r.itens))})?\n\nSó os percentuais são gravados; o arquivo não é guardado.`)) return;
     m.pls = r.itens;
     salvarMedicoes(); buildMedicoesConfirmadas();
   };
