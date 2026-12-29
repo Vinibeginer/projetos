@@ -81,18 +81,21 @@ function conferirPLS() {
   const box = document.getElementById('pls-conferencia');
   const valor = numBR(document.getElementById('med-inp-valor').value);
   const reduz = itens.filter(i => pls[i.id] < medidoDe(i));
+  const rae = typeof plsLida !== 'undefined' && plsLida && plsLida.tipo === 'RAE', doc = rae ? 'o RAE' : 'a PLS';
   let html = '', cls = 'alert alert-info';
   if (reduz.length) {
-    html += `⚠️ ${reduz.length} item(ns) com % menor que o já medido: ${reduz.map(i => esc(i.desc.split(' — ')[0]) + ' ' + medidoDe(i) + '% → ' + pls[i.id] + '%').join(' · ')}. A PLS não costuma reduzir item já pago — confira.<br>`;
+    html += `⚠️ ${reduz.length} item(ns) com % menor que o já medido: ${reduz.map(i => esc(i.desc.split(' — ')[0]) + ' ' + medidoDe(i) + '% → ' + pls[i.id] + '%').join(' · ')}. ` +
+      (rae ? 'É a aferição da CAIXA (vale o acumulado): a próxima PLS deve partir destes percentuais.<br>' : 'A PLS não costuma reduzir item já pago — confira.<br>');
     cls = 'alert alert-warn';
   }
   if (valor > 0) {
     const pago = valor / BASE_OBRA * 100, dif = pago - etapa;
     if (Math.abs(dif) <= 0.05) {
-      html += `✓ O valor pago (${fmt(valor)} = ${pct2(pago)} da base) bate com a PLS (${pct2(etapa)}).`;
+      html += `✓ O valor pago (${fmt(valor)} = ${pct2(pago)} da base) bate com ${doc} (${pct2(etapa)}).`;
     } else {
-      html += `⚠️ O valor pago (${fmt(valor)} = <strong>${pct2(pago)}</strong>) <strong>não bate</strong> com a PLS (${pct2(etapa)} ≈ ${fmt(esperado)}): diferença de ${pct2(dif)} ≈ ${fmt(dif / 100 * BASE_OBRA)}. ` +
-              `Confira o % de cada item e o "mensurado acumulado no mês anterior" da PLS (deve ser ${pct2(ant)}, o total já pago).`;
+      html += `⚠️ O valor pago (${fmt(valor)} = <strong>${pct2(pago)}</strong>) <strong>não bate</strong> com ${doc} (${pct2(etapa)} ≈ ${fmt(esperado)}): diferença de ${pct2(dif)} ≈ ${fmt(dif / 100 * BASE_OBRA)}. ` +
+              `Confira o % de cada item e o "mensurado acumulado anterior" ${rae ? 'do RAE' : 'da PLS'} (deve ser ${pct2(ant)}, o total já pago).` +
+              (rae ? '' : ' Se a CAIXA pagou outro %, anexe o RAE da vistoria: ele traz o % aferido de cada item, que é o que foi pago.');
       cls = 'alert alert-warn';
     }
   }
